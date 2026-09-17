@@ -150,5 +150,56 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+@layer components {
+  .hero-surface {
+    background: var(--gradient-hero);
+  }
+
+  .soft-surface {
+    background: var(--gradient-soft);
+  }
+
+  .tool-card {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-tool);
+    transition:
+      transform 200ms ease,
+      box-shadow 200ms ease,
+      border-color 200ms ease;
+  }
+
+  .tool-card:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--primary) 45%, transparent);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .dropzone {
+    border: 2px dashed color-mix(in oklab, var(--primary) 35%, var(--border));
+    border-radius: var(--radius);
+    background-color: color-mix(in oklab, var(--primary) 4%, var(--card));
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+
+  .dropzone[data-active="true"] {
+    border-color: var(--primary);
+    background-color: color-mix(in oklab, var(--primary) 10%, var(--card));
   }
 }
