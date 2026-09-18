@@ -51,7 +51,7 @@ function Home() {
     if (!list?.length) return;
     const files = Array.from(list);
     setPendingFiles(files);
-    setSuggested(toolsForFile(files[0].name));
+    setSuggested(toolsForFile(files[0]!.name));
   };
 
   const openTool = (tool: Tool, files: File[] = []) => {
@@ -138,7 +138,7 @@ function Home() {
             {pendingFiles.length > 0 && (
               <div className="mt-8 rounded-xl border border-border bg-card p-5 text-left">
                 <p className="text-sm font-semibold">
-                  {pendingFiles[0].name}
+                  {pendingFiles[0]!.name}
                   {pendingFiles.length > 1 && ` +${pendingFiles.length - 1} more`}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
