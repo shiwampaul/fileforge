@@ -132,10 +132,7 @@ export function ToolWorkspace({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        showCloseButton={false}
-        className="max-h-[92vh] overflow-y-auto p-0 sm:max-w-2xl"
-      >
+      <DialogContent className="max-h-[92vh] overflow-y-auto p-0 sm:max-w-2xl">
         <div className="flex items-start gap-4 border-b border-border p-6">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <ToolIcon name={tool.icon} className="size-5" />
@@ -144,9 +141,6 @@ export function ToolWorkspace({
             <DialogTitle className="text-xl">{tool.title}</DialogTitle>
             <DialogDescription className="mt-1">{tool.description}</DialogDescription>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
-            <X className="size-4" />
-          </Button>
         </div>
 
         <div className="space-y-6 p-6">
