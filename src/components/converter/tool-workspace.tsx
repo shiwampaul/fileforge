@@ -121,7 +121,7 @@ export function ToolWorkspace({
   };
 
   const downloadAll = async () => {
-    if (outputs.length === 1) return download(outputs[0]);
+    if (outputs.length === 1) return download(outputs[0]!);
     const zip = await zipOutputs(outputs, `${tool?.id ?? "files"}.zip`);
     download(zip);
   };

@@ -39,7 +39,10 @@ const IMAGE_MIME: Record<string, string> = {
 async function loadPdf(file: File, password?: string) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   try {
-    return await PDFDocument.load(bytes, { password, updateMetadata: false });
+    return await PDFDocument.load(bytes, {
+      ...(password ? { password } : {}),
+      updateMetadata: false,
+    });
   } catch (error) {
     const message = String((error as Error)?.message ?? error);
     if (/password|encrypt/i.test(message)) {
