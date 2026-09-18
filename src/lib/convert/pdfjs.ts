@@ -23,7 +23,8 @@ export interface PageText {
 export async function extractPdfText(file: File): Promise<PageText[]> {
   const pdfjs = await getPdfJs();
   const data = new Uint8Array(await file.arrayBuffer());
-  const doc = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
+  const task = pdfjs.getDocument({ data });
+  const doc = await task.promise;
   const pages: PageText[] = [];
 
   for (let i = 1; i <= doc.numPages; i++) {
@@ -33,9 +34,9 @@ export async function extractPdfText(file: File): Promise<PageText[]> {
 
     for (const item of content.items as { str: string; transform: number[] }[]) {
       if (!("str" in item) || !item.str) continue;
-      const y = Math.round(item.transform[5] / 3) * 3;
+      const y = Math.round((item.transform[5] ?? 0) / 3) * 3;
       const arr = rows.get(y) ?? [];
-      arr.push({ x: item.transform[4], str: item.str });
+      arr.push({ x: item.transform[4] ?? 0, str: item.str });
       rows.set(y, arr);
     }
 
@@ -54,7 +55,7 @@ export async function extractPdfText(file: File): Promise<PageText[]> {
     page.cleanup();
   }
 
-  await doc.destroy();
+  await task.destroy();
   return pages;
 }
 
@@ -65,7 +66,8 @@ export async function renderPdfPages(
 ): Promise<HTMLCanvasElement[]> {
   const pdfjs = await getPdfJs();
   const data = new Uint8Array(await file.arrayBuffer());
-  const doc = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
+  const task = pdfjs.getDocument({ data });
+  const doc = await task.promise;
   const canvases: HTMLCanvasElement[] = [];
 
   for (let i = 1; i <= doc.numPages; i++) {
@@ -83,7 +85,7 @@ export async function renderPdfPages(
     onProgress?.(i, doc.numPages);
   }
 
-  await doc.destroy();
+  await task.destroy();
   return canvases;
 }
 

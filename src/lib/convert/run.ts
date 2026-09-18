@@ -39,7 +39,10 @@ const IMAGE_MIME: Record<string, string> = {
 async function loadPdf(file: File, password?: string) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   try {
-    return await PDFDocument.load(bytes, { password, updateMetadata: false });
+    return await PDFDocument.load(bytes, {
+      ...(password ? { password } : {}),
+      updateMetadata: false,
+    });
   } catch (error) {
     const message = String((error as Error)?.message ?? error);
     if (/password|encrypt/i.test(message)) {
@@ -69,7 +72,8 @@ export async function runTool(
   onProgress: ProgressFn = () => {},
 ): Promise<Output[]> {
   if (files.length === 0) throw new Error("Please add a file first.");
-  const file = files[0];
+  const opt = (key: string): string => opts[key] ?? "";
+  const file = files[0]!;
   const stem = baseName(file.name);
 
   switch (toolId) {
@@ -85,7 +89,7 @@ export async function runTool(
       const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
       const lines: string[] = [];
       for (const sheetName of wb.SheetNames) {
-        const rows = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[sheetName], {
+        const rows = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[sheetName]!, {
           header: 1,
           blankrows: false,
           raw: false,
@@ -150,7 +154,7 @@ export async function runTool(
 
     case "image-to-pdf": {
       onProgress("Building PDF…");
-      const blob = await imagesToPdf(files, (opts.fit as "fit" | "a4") ?? "fit", num(opts, "margin", 0));
+      const blob = await imagesToPdf(files, (opt("fit") as "fit" | "a4") ?? "fit", num(opts, "margin", 0));
       return [{ name: `${files.length > 1 ? "images" : stem}.pdf`, blob }];
     }
 
@@ -203,7 +207,7 @@ export async function runTool(
       pptx.layout = "LAYOUT_16x9";
       pages.forEach((page) => {
         const slide = pptx.addSlide();
-        slide.addText(page.lines[0] ?? `Page ${page.page}`, {
+        slide.addText((page.lines[0] as string | undefined) ?? `Page ${page.page}`, {
           x: 0.5,
           y: 0.3,
           w: 9,
@@ -264,17 +268,17 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
     }
 
     case "pdf-to-image": {
-      const format = opts.format ?? "jpg";
+      const format = opt("format") ?? "jpg";
       const scale = num(opts, "quality", 2);
       onProgress("Rendering pages…", 5);
       const canvases = await renderPdfPages(file, scale, (done, total) =>
         onProgress(`Rendering page ${done} of ${total}…`, (done / total) * 90),
       );
-      const wanted = opts.pages?.trim() ? parseRanges(opts.pages, canvases.length) : canvases.map((_, i) => i);
+      const wanted = opt("pages")?.trim() ? parseRanges(opt("pages"), canvases.length) : canvases.map((_, i) => i);
       const outputs: Output[] = [];
       const pad = String(canvases.length).length;
       for (const index of wanted) {
-        const blob = await canvasToBlob(canvases[index], IMAGE_MIME[format], 0.92);
+        const blob = await canvasToBlob(canvases[index]!, (IMAGE_MIME[format] ?? "image/jpeg"), 0.92);
         outputs.push({ name: `${stem}-page-${String(index + 1).padStart(pad, "0")}.${format}`, blob });
       }
       if (!outputs.length) throw new Error("No pages matched that selection.");
@@ -315,7 +319,7 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
         ctx.fillText(`Page ${index + 1}`, x + cell.w / 2, y + cell.h - 8);
       });
 
-      const output = opts.output ?? "pdf";
+      const output = opt("output") ?? "pdf";
       if (output === "pdf") {
         const png = await canvasToBlob(sheet, "image/png");
         const pdf = await PDFDocument.create();
@@ -330,7 +334,7 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
 
     // ---------- Images ----------
     case "image-convert": {
-      const format = opts.format ?? "jpg";
+      const format = opt("format") ?? "jpg";
       const maxWidth = num(opts, "maxWidth", 0);
       const outputs: Output[] = [];
       for (const [index, item] of files.entries()) {
@@ -349,7 +353,7 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
         bitmap.close();
         outputs.push({
           name: `${baseName(item.name)}.${format}`,
-          blob: await canvasToBlob(canvas, IMAGE_MIME[format], 0.92),
+          blob: await canvasToBlob(canvas, (IMAGE_MIME[format] ?? "image/jpeg"), 0.92),
         });
       }
       return outputs;
@@ -372,12 +376,12 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
       const source = await loadPdf(file);
       const count = source.getPageCount();
       const groups: number[][] = [];
-      const mode = opts.mode ?? "each";
+      const mode = opt("mode") ?? "each";
 
       if (mode === "each") {
         for (let i = 0; i < count; i++) groups.push([i]);
       } else if (mode === "ranges") {
-        const chunks = (opts.ranges ?? "").split(",").map((c) => c.trim()).filter(Boolean);
+        const chunks = (opt("ranges") ?? "").split(",").map((c) => c.trim()).filter(Boolean);
         if (!chunks.length) throw new Error("Enter at least one range, for example 1-3, 4-6.");
         chunks.forEach((chunk) => {
           const indexes = parseRanges(chunk, count);
@@ -408,7 +412,7 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
     case "remove-pages": {
       const source = await loadPdf(file);
       const count = source.getPageCount();
-      const remove = parseRanges(opts.pages ?? "", count);
+      const remove = parseRanges(opt("pages") ?? "", count);
       if (!remove.length) throw new Error("Tell us which pages to delete, for example 2, 5-7.");
       if (remove.length === count) throw new Error("You cannot delete every page.");
       const keep = Array.from({ length: count }, (_, i) => i).filter((i) => !remove.includes(i));
@@ -420,7 +424,7 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
 
     case "extract-pages": {
       const source = await loadPdf(file);
-      const keep = parseRanges(opts.pages ?? "", source.getPageCount());
+      const keep = parseRanges(opt("pages") ?? "", source.getPageCount());
       if (!keep.length) throw new Error("Tell us which pages to keep, for example 1, 4-6.");
       const doc = await PDFDocument.create();
       const pages = await doc.copyPages(source, keep);
@@ -431,8 +435,8 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
     case "rotate-pdf": {
       const doc = await loadPdf(file);
       const angle = num(opts, "angle", 90);
-      const targets = opts.pages?.trim()
-        ? parseRanges(opts.pages, doc.getPageCount())
+      const targets = opt("pages")?.trim()
+        ? parseRanges(opt("pages"), doc.getPageCount())
         : doc.getPageIndices();
       targets.forEach((index) => {
         const page = doc.getPage(index);
@@ -442,7 +446,7 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
     }
 
     case "compress-pdf": {
-      const level = opts.level ?? "recommended";
+      const level = opt("level") ?? "recommended";
       if (level === "light") {
         const doc = await loadPdf(file);
         return [{ name: `${stem}-compressed.pdf`, blob: await savePdf(doc) }];
@@ -467,11 +471,11 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
     case "watermark-pdf": {
       const doc = await loadPdf(file);
       const font = await doc.embedFont(StandardFonts.HelveticaBold);
-      const text = sanitizeForPdf(opts.text?.trim() || "CONFIDENTIAL");
+      const text = sanitizeForPdf(opt("text")?.trim() || "CONFIDENTIAL");
       const size = num(opts, "size", 48);
       const opacity = Math.min(1, Math.max(0.02, num(opts, "opacity", 20) / 100));
-      const layout = opts.layout ?? "diagonal";
-      const targets = opts.pages?.trim() ? parseRanges(opts.pages, doc.getPageCount()) : doc.getPageIndices();
+      const layout = opt("layout") ?? "diagonal";
+      const targets = opt("pages")?.trim() ? parseRanges(opt("pages"), doc.getPageCount()) : doc.getPageIndices();
       const textWidth = font.widthOfTextAtSize(text, size);
 
       targets.forEach((index) => {
@@ -506,8 +510,8 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
     }
 
     case "unlock-pdf": {
-      if (!opts.password) throw new Error("Enter the PDF's current password.");
-      const doc = await loadPdf(file, opts.password);
+      if (!opt("password")) throw new Error("Enter the PDF's current password.");
+      const doc = await loadPdf(file, opt("password"));
       return [{ name: `${stem}-unlocked.pdf`, blob: await savePdf(doc) }];
     }
 
@@ -541,7 +545,7 @@ export async function protectOutputs(outputs: Output[], password: string): Promi
     const entries = await Promise.all(
       others.map(async (o) => ({ name: o.name, data: new Uint8Array(await o.blob.arrayBuffer()) })),
     );
-    const zipName = others.length === 1 ? `${baseName(others[0].name)}-protected.zip` : "converted-protected.zip";
+    const zipName = others.length === 1 ? `${baseName(others[0]!.name)}-protected.zip` : "converted-protected.zip";
     protectedOutputs.push({ name: zipName, blob: buildZip(entries, password) });
   }
 

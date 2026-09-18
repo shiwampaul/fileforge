@@ -14,12 +14,12 @@ const CRC_TABLE = (() => {
 
 function crc32(bytes: Uint8Array): number {
   let c = 0xffffffff;
-  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]!) & 0xff]! ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 
 function crc32Byte(crc: number, byte: number): number {
-  return (CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8)) >>> 0;
+  return (CRC_TABLE[(crc ^ byte) & 0xff]! ^ (crc >>> 8)) >>> 0;
 }
 
 class ZipCryptoKeys {
@@ -46,8 +46,8 @@ class ZipCryptoKeys {
   encrypt(data: Uint8Array): Uint8Array {
     const out = new Uint8Array(data.length);
     for (let i = 0; i < data.length; i++) {
-      out[i] = data[i] ^ this.streamByte();
-      this.update(data[i]);
+      out[i] = data[i]! ^ this.streamByte();
+      this.update(data[i]!);
     }
     return out;
   }

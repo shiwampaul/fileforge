@@ -10,7 +10,7 @@ export function baseName(name: string) {
 
 export function extOf(name: string) {
   const m = /\.([^.]+)$/.exec(name);
-  return m ? m[1].toLowerCase() : "";
+  return m?.[1] ? m[1].toLowerCase() : "";
 }
 
 /** "1-3, 5, 8-" -> zero-based page indexes, clamped to pageCount. */
@@ -192,7 +192,7 @@ export async function pptxToSlides(file: File): Promise<{ title: string; lines: 
   const names = Object.keys(zip.files)
     .filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
     .sort((a, b) => {
-      const num = (s: string) => parseInt(/(\d+)/.exec(s)![1], 10);
+      const num = (s: string) => parseInt(/(\d+)/.exec(s)?.[1] ?? "0", 10);
       return num(a) - num(b);
     });
 
@@ -201,7 +201,7 @@ export async function pptxToSlides(file: File): Promise<{ title: string; lines: 
     const xml = await zip.file(name)!.async("string");
     const lines = [...xml.matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)]
       .map((m) =>
-        m[1]
+        (m[1] ?? "")
           .replace(/&lt;/g, "<")
           .replace(/&gt;/g, ">")
           .replace(/&amp;/g, "&")

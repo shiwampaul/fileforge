@@ -1,24 +1,225 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useRef, useState } from "react";
+import { FileUp, Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ToolIcon } from "@/components/converter/tool-icon";
+import { ToolWorkspace } from "@/components/converter/tool-workspace";
+import { CATEGORY_LABELS, TOOLS, toolsForFile, type Tool, type ToolCategory } from "@/lib/convert/tools";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "FileForge — Convert files and lock them with a password" },
+      {
+        name: "description",
+        content:
+          "Convert PDF to Word, Excel, PowerPoint, text, CSV, HTML or images and back, merge, split, rotate, compress and watermark PDFs — then password-protect every result. Runs entirely in your browser.",
+      },
+      { property: "og:title", content: "FileForge — Convert files and lock them with a password" },
+      {
+        property: "og:description",
+        content: "All-in-one file conversion and PDF toolkit with optional password protection on every result.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+const CATEGORY_ORDER: ToolCategory[] = [
+  "convert-from-pdf",
+  "convert-to-pdf",
+  "organize",
+  "secure",
+  "images",
+];
+
+function Home() {
+  const [activeTool, setActiveTool] = useState<Tool | null>(null);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [suggested, setSuggested] = useState<Tool[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const grouped = useMemo(
+    () => CATEGORY_ORDER.map((category) => ({ category, tools: TOOLS.filter((t) => t.category === category) })),
+    [],
+  );
+
+  const handleFiles = (list: FileList | null) => {
+    if (!list?.length) return;
+    const files = Array.from(list);
+    setPendingFiles(files);
+    setSuggested(toolsForFile(files[0]!.name));
+  };
+
+  const openTool = (tool: Tool, files: File[] = []) => {
+    setPendingFiles(files);
+    setActiveTool(tool);
+  };
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen soft-surface">
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <span className="hero-surface flex size-9 items-center justify-center rounded-xl text-primary-foreground">
+              <Zap className="size-4" strokeWidth={2.5} />
+            </span>
+            <span className="font-display text-lg font-bold tracking-tight">FileForge</span>
+          </div>
+          <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
+            <a className="transition-colors hover:text-foreground" href="#convert-from-pdf">
+              From PDF
+            </a>
+            <a className="transition-colors hover:text-foreground" href="#convert-to-pdf">
+              To PDF
+            </a>
+            <a className="transition-colors hover:text-foreground" href="#organize">
+              Organize
+            </a>
+            <a className="transition-colors hover:text-foreground" href="#secure">
+              Secure
+            </a>
+          </nav>
+          <Button onClick={() => inputRef.current?.click()}>Start a conversion</Button>
+        </div>
+      </header>
+
+      <main>
+        <section className="mx-auto max-w-6xl px-5 pt-14 pb-10 text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+            <Sparkles className="size-3.5 text-primary" />
+            Every conversion can end in a password-locked file
+          </span>
+          <h1 className="mx-auto mt-5 max-w-3xl text-4xl leading-[1.05] font-extrabold sm:text-6xl">
+            Convert any document,
+            <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+              {" "}
+              then lock it
+            </span>
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
+            PDF, Word, Excel, PowerPoint, text, CSV, HTML, Markdown and images — plus merge, split, rotate,
+            compress and watermark. Files never leave your device.
+          </p>
+
+          <div
+            data-active={dragging}
+            className="dropzone mx-auto mt-9 max-w-2xl px-6 py-12"
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              handleFiles(event.dataTransfer.files);
+            }}
+          >
+            <FileUp className="mx-auto size-8 text-primary" />
+            <p className="mt-4 text-lg font-semibold">Drop a file to begin</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              We'll show you every format it can become.
+            </p>
+            <Button size="lg" className="mt-5" onClick={() => inputRef.current?.click()}>
+              Choose a file
+            </Button>
+            <input
+              ref={inputRef}
+              type="file"
+              hidden
+              multiple
+              onChange={(event) => handleFiles(event.target.files)}
+            />
+
+            {pendingFiles.length > 0 && (
+              <div className="mt-8 rounded-xl border border-border bg-card p-5 text-left">
+                <p className="text-sm font-semibold">
+                  {pendingFiles[0]!.name}
+                  {pendingFiles.length > 1 && ` +${pendingFiles.length - 1} more`}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {suggested.length ? "Which format do you want?" : "No conversion available for this file type."}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {suggested.map((tool) => (
+                    <button
+                      key={tool.id}
+                      onClick={() => openTool(tool, pendingFiles)}
+                      className="rounded-full border border-border bg-background px-3.5 py-1.5 text-sm font-medium transition-colors hover:border-primary hover:text-primary"
+                    >
+                      {tool.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="mx-auto mt-8 flex max-w-2xl flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="size-3.5 text-success" /> Processed on your device
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="size-3.5 text-success" /> AES-256 PDF passwords
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Zap className="size-3.5 text-success" /> No account, no upload
+            </span>
+          </div>
+        </section>
+
+        {grouped.map(({ category, tools }) => (
+          <section key={category} id={category} className="mx-auto max-w-6xl scroll-mt-24 px-5 py-10">
+            <div className="flex items-end justify-between gap-4">
+              <h2 className="text-2xl font-bold sm:text-3xl">{CATEGORY_LABELS[category]}</h2>
+              <span className="text-sm text-muted-foreground">{tools.length} tools</span>
+            </div>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {tools.map((tool) => (
+                <button
+                  key={tool.id}
+                  onClick={() => openTool(tool)}
+                  className="tool-card group p-5 text-left"
+                >
+                  <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                    <ToolIcon name={tool.icon} className="size-5" />
+                  </span>
+                  <h3 className="mt-4 text-base font-semibold">{tool.title}</h3>
+                  <p className="mt-1.5 text-sm text-muted-foreground">{tool.description}</p>
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
+
+        <section className="mx-auto max-w-6xl px-5 py-14">
+          <div className="hero-surface rounded-3xl px-8 py-12 text-center text-primary-foreground">
+            <h2 className="text-3xl font-bold">Password protection on every result</h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm text-primary-foreground/85">
+              After each conversion you decide: download as-is, or set a password. PDFs are encrypted with
+              AES-256, and other formats arrive inside a password-protected ZIP.
+            </p>
+            <Button
+              size="lg"
+              variant="secondary"
+              className="mt-7"
+              onClick={() => openTool(TOOLS.find((t) => t.id === "protect-pdf")!)}
+            >
+              Protect a PDF now
+            </Button>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-border py-8 text-center text-xs text-muted-foreground">
+        FileForge — conversions run locally in your browser. Nothing is stored or uploaded.
+      </footer>
+
+      <ToolWorkspace tool={activeTool} initialFiles={pendingFiles} onClose={() => setActiveTool(null)} />
     </div>
   );
 }
