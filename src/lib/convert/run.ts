@@ -36,6 +36,97 @@ const IMAGE_MIME: Record<string, string> = {
   webp: "image/webp",
 };
 
+const extOf = (name: string) => (/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase();
+
+async function excelToPdfBlob(file: File): Promise<Blob> {
+  const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  const lines: string[] = [];
+  for (const sheetName of wb.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[sheetName]!, {
+      header: 1,
+      blankrows: false,
+      raw: false,
+    });
+    lines.push(`# ${sheetName}`, "");
+    const widths: number[] = [];
+    rows.forEach((row) =>
+      row.forEach((cell, i) => {
+        widths[i] = Math.max(widths[i] ?? 0, String(cell ?? "").length);
+      }),
+    );
+    rows.forEach((row) => {
+      lines.push(
+        row.map((cell, i) => String(cell ?? "").padEnd(Math.min(widths[i] ?? 0, 28))).join("  ").trimEnd(),
+      );
+    });
+    lines.push("", "");
+  }
+  return textLinesToPdf(lines, { monospace: true, fontSize: 9 });
+}
+
+async function pptxToPdfBlob(file: File): Promise<Blob> {
+  const slides = await pptxToSlides(file);
+  const lines: string[] = [];
+  slides.forEach((slide) => {
+    lines.push(`# ${slide.title}`);
+    slide.lines.forEach((l) => lines.push(l));
+    lines.push("", "");
+  });
+  return textLinesToPdf(lines);
+}
+
+async function csvToPdfBlob(file: File): Promise<Blob> {
+  const text = await file.text();
+  const delimiter = file.name.toLowerCase().endsWith(".tsv") ? "\t" : ",";
+  const rows = text
+    .split(/\r?\n/)
+    .filter((r) => r.trim())
+    .map((r) => r.split(delimiter).map((c) => c.replace(/^"|"$/g, "").trim()));
+  const widths: number[] = [];
+  rows.forEach((row) =>
+    row.forEach((cell, i) => {
+      widths[i] = Math.max(widths[i] ?? 0, cell.length);
+    }),
+  );
+  const lines = rows.map((row) =>
+    row.map((cell, i) => cell.padEnd(Math.min(widths[i] ?? 0, 24))).join("  ").trimEnd(),
+  );
+  return textLinesToPdf(lines, { monospace: true, fontSize: 9 });
+}
+
+/** Turn any supported document into a PDF so organize/secure tools can work on it. */
+async function docToPdfBlob(file: File): Promise<Blob> {
+  switch (extOf(file.name)) {
+    case "docx":
+      return textLinesToPdf(await docxToLines(file));
+    case "xlsx":
+    case "xls":
+      return excelToPdfBlob(file);
+    case "pptx":
+      return pptxToPdfBlob(file);
+    case "txt":
+    case "md":
+    case "markdown":
+    case "log":
+      return textLinesToPdf((await file.text()).split(/\r?\n/), { title: baseName(file.name) });
+    case "csv":
+    case "tsv":
+      return csvToPdfBlob(file);
+    case "html":
+    case "htm":
+      return textLinesToPdf(htmlToLines(await file.text()));
+    case "jpg":
+    case "jpeg":
+    case "png":
+    case "webp":
+    case "gif":
+    case "bmp":
+      return imagesToPdf([file], "fit", 0);
+    default:
+      throw new Error(`Files of type .${extOf(file.name)} are not supported by this tool.`);
+  }
+}
+
 async function loadPdf(file: File, password?: string) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   try {
@@ -65,7 +156,7 @@ function blobFromText(text: string, mime: string) {
   return new Blob([text], { type: `${mime};charset=utf-8` });
 }
 
-export async function runTool(
+async function runToolInner(
   toolId: string,
   files: File[],
   opts: Options,
@@ -86,41 +177,12 @@ export async function runTool(
 
     case "excel-to-pdf": {
       onProgress("Reading workbook…");
-      const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
-      const lines: string[] = [];
-      for (const sheetName of wb.SheetNames) {
-        const rows = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[sheetName]!, {
-          header: 1,
-          blankrows: false,
-          raw: false,
-        });
-        lines.push(`# ${sheetName}`, "");
-        const widths: number[] = [];
-        rows.forEach((row) =>
-          row.forEach((cell, i) => {
-            widths[i] = Math.max(widths[i] ?? 0, String(cell ?? "").length);
-          }),
-        );
-        rows.forEach((row) => {
-          lines.push(
-            row.map((cell, i) => String(cell ?? "").padEnd(Math.min(widths[i] ?? 0, 28))).join("  ").trimEnd(),
-          );
-        });
-        lines.push("", "");
-      }
-      return [{ name: `${stem}.pdf`, blob: await textLinesToPdf(lines, { monospace: true, fontSize: 9 }) }];
+      return [{ name: `${stem}.pdf`, blob: await excelToPdfBlob(file) }];
     }
 
     case "powerpoint-to-pdf": {
       onProgress("Reading slides…");
-      const slides = await pptxToSlides(file);
-      const lines: string[] = [];
-      slides.forEach((slide) => {
-        lines.push(`# ${slide.title}`);
-        slide.lines.forEach((l) => lines.push(l));
-        lines.push("", "");
-      });
-      return [{ name: `${stem}.pdf`, blob: await textLinesToPdf(lines) }];
+      return [{ name: `${stem}.pdf`, blob: await pptxToPdfBlob(file) }];
     }
 
     case "txt-to-pdf": {
@@ -129,22 +191,7 @@ export async function runTool(
     }
 
     case "csv-to-pdf": {
-      const text = await file.text();
-      const delimiter = file.name.toLowerCase().endsWith(".tsv") ? "\t" : ",";
-      const rows = text
-        .split(/\r?\n/)
-        .filter((r) => r.trim())
-        .map((r) => r.split(delimiter).map((c) => c.replace(/^"|"$/g, "").trim()));
-      const widths: number[] = [];
-      rows.forEach((row) =>
-        row.forEach((cell, i) => {
-          widths[i] = Math.max(widths[i] ?? 0, cell.length);
-        }),
-      );
-      const lines = rows.map((row) =>
-        row.map((cell, i) => cell.padEnd(Math.min(widths[i] ?? 0, 24))).join("  ").trimEnd(),
-      );
-      return [{ name: `${stem}.pdf`, blob: await textLinesToPdf(lines, { monospace: true, fontSize: 9 }) }];
+      return [{ name: `${stem}.pdf`, blob: await csvToPdfBlob(file) }];
     }
 
     case "html-to-pdf": {
@@ -518,6 +565,84 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
     default:
       throw new Error("Unknown tool.");
   }
+}
+
+// Tools that work on PDF pages internally but accept any document type.
+const UNIVERSAL_TOOLS = new Set([
+  "merge-pdf",
+  "split-pdf",
+  "remove-pages",
+  "extract-pages",
+  "rotate-pdf",
+  "compress-pdf",
+  "watermark-pdf",
+  "protect-pdf",
+  "unlock-pdf",
+]);
+
+const EXT_TO_PDF_TOOL: Record<string, string> = {
+  docx: "pdf-to-word",
+  xlsx: "pdf-to-excel",
+  xls: "pdf-to-excel",
+  pptx: "pdf-to-powerpoint",
+  txt: "pdf-to-txt",
+  md: "pdf-to-markdown",
+  csv: "pdf-to-csv",
+  tsv: "pdf-to-csv",
+  html: "pdf-to-html",
+  htm: "pdf-to-html",
+  jpg: "pdf-to-image",
+  jpeg: "pdf-to-image",
+  png: "pdf-to-image",
+  webp: "pdf-to-image",
+};
+
+async function ensurePdf(file: File, onProgress: ProgressFn): Promise<File> {
+  if (extOf(file.name) === "pdf") return file;
+  onProgress(`Converting ${file.name} to PDF first…`);
+  const blob = await docToPdfBlob(file);
+  return new File([blob], `${baseName(file.name)}.pdf`, { type: PDF_MIME });
+}
+
+/** Convert a finished PDF output back into the source document's format. */
+async function pdfBackToExt(output: Output, ext: string, onProgress: ProgressFn): Promise<Output[]> {
+  const toolId = EXT_TO_PDF_TOOL[ext];
+  if (!toolId) return [output];
+  const pdfFile = new File([output.blob], output.name, { type: PDF_MIME });
+  const opts: Options = IMAGE_MIME[ext] ? { format: ext === "jpeg" ? "jpg" : ext, quality: "2" } : {};
+  return runToolInner(toolId, [pdfFile], opts, onProgress);
+}
+
+export async function runTool(
+  toolId: string,
+  files: File[],
+  opts: Options,
+  onProgress: ProgressFn = () => {},
+): Promise<Output[]> {
+  if (!UNIVERSAL_TOOLS.has(toolId) || files.every((f) => extOf(f.name) === "pdf")) {
+    return runToolInner(toolId, files, opts, onProgress);
+  }
+
+  // Any-document mode: normalize every input to PDF, run the tool, then convert back.
+  const pdfFiles: File[] = [];
+  for (const [index, item] of files.entries()) {
+    onProgress(`Preparing ${index + 1} of ${files.length}…`, (index / files.length) * 30);
+    pdfFiles.push(await ensurePdf(item, onProgress));
+  }
+  const outputs = await runToolInner(toolId, pdfFiles, opts, (m, p) =>
+    onProgress(m, p === undefined ? undefined : 30 + p * 0.6),
+  );
+
+  const exts = new Set(files.map((f) => extOf(f.name)));
+  const target = opts["format"] === "pdf" || exts.size > 1 ? "pdf" : [...exts][0]!;
+  if (target === "pdf") return outputs;
+
+  onProgress("Converting back to your format…", 95);
+  const converted: Output[] = [];
+  for (const output of outputs) {
+    converted.push(...(await pdfBackToExt(output, target, onProgress)));
+  }
+  return converted;
 }
 
 /** Password-protect finished outputs: PDFs get AES-256 encryption, other formats a protected ZIP. */

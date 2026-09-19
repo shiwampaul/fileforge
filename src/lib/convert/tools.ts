@@ -34,6 +34,20 @@ const IMAGE_FORMAT: ToolOption = {
   ],
 };
 
+/** Accepted by every organize/secure tool — any supported document type. */
+const DOC_ACCEPT = ".pdf,.docx,.xlsx,.xls,.pptx,.txt,.md,.csv,.tsv,.html,.htm,.jpg,.jpeg,.png,.webp";
+
+const OUTPUT_FORMAT: ToolOption = {
+  key: "format",
+  label: "Output format",
+  type: "select",
+  default: "original",
+  choices: [
+    { value: "original", label: "Same as my file" },
+    { value: "pdf", label: "PDF" },
+  ],
+};
+
 const PAGES_OPTION: ToolOption = {
   key: "pages",
   label: "Pages",
@@ -253,21 +267,22 @@ export const TOOLS: Tool[] = [
   // ---- Organize ----
   {
     id: "merge-pdf",
-    title: "Merge PDF",
-    description: "Combine several PDFs into one, in your chosen order.",
+    title: "Merge documents",
+    description: "Combine several files into one — PDF, Word, Excel, PowerPoint or images.",
     icon: "Combine",
     category: "organize",
-    accept: ".pdf",
+    accept: DOC_ACCEPT,
     multiple: true,
-    action: "Merge PDFs",
+    options: [OUTPUT_FORMAT],
+    action: "Merge documents",
   },
   {
     id: "split-pdf",
-    title: "Split PDF",
-    description: "Split into single pages or custom ranges.",
+    title: "Split document",
+    description: "Split any document into single pages or custom ranges.",
     icon: "Scissors",
     category: "organize",
-    accept: ".pdf",
+    accept: DOC_ACCEPT,
     options: [
       {
         key: "mode",
@@ -275,34 +290,35 @@ export const TOOLS: Tool[] = [
         type: "select",
         default: "each",
         choices: [
-          { value: "each", label: "One PDF per page" },
+          { value: "each", label: "One file per page" },
           { value: "ranges", label: "Custom ranges" },
           { value: "after", label: "Split after page N" },
         ],
       },
       { key: "ranges", label: "Ranges", type: "text", placeholder: "1-3, 4-6, 7-", help: "Used for custom ranges." },
       { key: "after", label: "Split after page", type: "number", default: 1 },
+      OUTPUT_FORMAT,
     ],
-    action: "Split PDF",
+    action: "Split document",
   },
   {
     id: "remove-pages",
     title: "Delete pages",
-    description: "Remove the pages you don't need.",
+    description: "Remove the pages you don't need — works on PDF, Word, Excel and more.",
     icon: "Trash2",
     category: "organize",
-    accept: ".pdf",
-    options: [{ ...PAGES_OPTION, label: "Pages to delete", help: "For example 2, 5-7" }],
+    accept: DOC_ACCEPT,
+    options: [{ ...PAGES_OPTION, label: "Pages to delete", help: "For example 2, 5-7" }, OUTPUT_FORMAT],
     action: "Delete pages",
   },
   {
     id: "extract-pages",
     title: "Select pages",
-    description: "Keep only the pages you pick, in that order.",
+    description: "Keep only the pages you pick, in that order — any document type.",
     icon: "FileCheck",
     category: "organize",
-    accept: ".pdf",
-    options: [{ ...PAGES_OPTION, label: "Pages to keep", help: "For example 1, 4-6" }],
+    accept: DOC_ACCEPT,
+    options: [{ ...PAGES_OPTION, label: "Pages to keep", help: "For example 1, 4-6" }, OUTPUT_FORMAT],
     action: "Extract pages",
   },
   {
@@ -311,7 +327,7 @@ export const TOOLS: Tool[] = [
     description: "Turn pages 90°, 180° or 270°.",
     icon: "RotateCw",
     category: "organize",
-    accept: ".pdf",
+    accept: DOC_ACCEPT,
     options: [
       {
         key: "angle",
@@ -325,16 +341,17 @@ export const TOOLS: Tool[] = [
         ],
       },
       PAGES_OPTION,
+      OUTPUT_FORMAT,
     ],
     action: "Rotate pages",
   },
   {
     id: "compress-pdf",
-    title: "Compress PDF",
-    description: "Shrink file size while keeping pages readable.",
+    title: "Compress document",
+    description: "Shrink the file size of PDF, Word, Excel, PowerPoint or images.",
     icon: "Minimize2",
     category: "organize",
-    accept: ".pdf",
+    accept: DOC_ACCEPT,
     options: [
       {
         key: "level",
@@ -347,18 +364,19 @@ export const TOOLS: Tool[] = [
           { value: "strong", label: "Strong — smallest file" },
         ],
       },
+      OUTPUT_FORMAT,
     ],
-    action: "Compress PDF",
+    action: "Compress document",
   },
 
   // ---- Secure ----
   {
     id: "watermark-pdf",
     title: "Add watermark",
-    description: "Stamp text across your pages.",
+    description: "Stamp text across the pages of any document — PDF, Word, Excel and more.",
     icon: "Stamp",
     category: "secure",
-    accept: ".pdf",
+    accept: DOC_ACCEPT,
     options: [
       { key: "text", label: "Watermark text", type: "text", default: "CONFIDENTIAL" },
       {
@@ -375,17 +393,18 @@ export const TOOLS: Tool[] = [
       { key: "size", label: "Font size", type: "number", default: 48 },
       { key: "opacity", label: "Opacity (1-100)", type: "number", default: 20 },
       PAGES_OPTION,
+      OUTPUT_FORMAT,
     ],
     action: "Add watermark",
   },
   {
     id: "protect-pdf",
-    title: "Protect PDF",
-    description: "Lock a PDF with a password (AES-256).",
+    title: "Protect document",
+    description: "Lock any document with a password (AES-256 for PDFs, protected ZIP otherwise).",
     icon: "Lock",
     category: "secure",
-    accept: ".pdf",
-    action: "Protect PDF",
+    accept: DOC_ACCEPT,
+    action: "Protect document",
   },
   {
     id: "unlock-pdf",
@@ -403,13 +422,25 @@ export const CATEGORY_LABELS: Record<ToolCategory, string> = {
   "convert-to-pdf": "Convert to PDF",
   "convert-from-pdf": "Convert from PDF",
   images: "Image tools",
-  organize: "Organize PDF",
-  secure: "Secure PDF",
+  organize: "Organize pages",
+  secure: "Protect & watermark",
 };
 
 export function getTool(id: string) {
   return TOOLS.find((t) => t.id === id);
 }
+
+/** Organize & secure tools that accept any document type. */
+const ORGANIZE_IDS = [
+  "merge-pdf",
+  "split-pdf",
+  "extract-pages",
+  "remove-pages",
+  "rotate-pdf",
+  "compress-pdf",
+  "watermark-pdf",
+  "protect-pdf",
+];
 
 /** Suggested tools for a dropped file, based on its extension. */
 export function toolsForFile(fileName: string): Tool[] {
@@ -435,25 +466,25 @@ export function toolsForFile(fileName: string): Tool[] {
       "protect-pdf",
       "unlock-pdf",
     ],
-    docx: ["word-to-pdf"],
-    xlsx: ["excel-to-pdf"],
-    xls: ["excel-to-pdf"],
-    pptx: ["powerpoint-to-pdf"],
-    txt: ["txt-to-pdf"],
-    md: ["txt-to-pdf"],
-    markdown: ["txt-to-pdf"],
-    log: ["txt-to-pdf"],
-    csv: ["csv-to-pdf", "excel-to-pdf"],
-    tsv: ["csv-to-pdf"],
-    html: ["html-to-pdf"],
-    htm: ["html-to-pdf"],
-    jpg: ["image-to-pdf", "image-convert"],
-    jpeg: ["image-to-pdf", "image-convert"],
-    png: ["image-to-pdf", "image-convert"],
-    webp: ["image-to-pdf", "image-convert"],
-    gif: ["image-to-pdf", "image-convert"],
-    bmp: ["image-to-pdf", "image-convert"],
-    avif: ["image-to-pdf", "image-convert"],
+    docx: ["word-to-pdf", ...ORGANIZE_IDS],
+    xlsx: ["excel-to-pdf", ...ORGANIZE_IDS],
+    xls: ["excel-to-pdf", ...ORGANIZE_IDS],
+    pptx: ["powerpoint-to-pdf", ...ORGANIZE_IDS],
+    txt: ["txt-to-pdf", ...ORGANIZE_IDS],
+    md: ["txt-to-pdf", ...ORGANIZE_IDS],
+    markdown: ["txt-to-pdf", ...ORGANIZE_IDS],
+    log: ["txt-to-pdf", ...ORGANIZE_IDS],
+    csv: ["csv-to-pdf", "excel-to-pdf", ...ORGANIZE_IDS],
+    tsv: ["csv-to-pdf", ...ORGANIZE_IDS],
+    html: ["html-to-pdf", ...ORGANIZE_IDS],
+    htm: ["html-to-pdf", ...ORGANIZE_IDS],
+    jpg: ["image-to-pdf", "image-convert", ...ORGANIZE_IDS],
+    jpeg: ["image-to-pdf", "image-convert", ...ORGANIZE_IDS],
+    png: ["image-to-pdf", "image-convert", ...ORGANIZE_IDS],
+    webp: ["image-to-pdf", "image-convert", ...ORGANIZE_IDS],
+    gif: ["image-to-pdf", "image-convert", ...ORGANIZE_IDS],
+    bmp: ["image-to-pdf", "image-convert", ...ORGANIZE_IDS],
+    avif: ["image-to-pdf", "image-convert", ...ORGANIZE_IDS],
   };
   const ids = map[ext] ?? [];
   return ids.map((id) => getTool(id)!).filter(Boolean);
