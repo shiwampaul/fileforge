@@ -34,6 +34,20 @@ const IMAGE_FORMAT: ToolOption = {
   ],
 };
 
+/** Accepted by every organize/secure tool — any supported document type. */
+const DOC_ACCEPT = ".pdf,.docx,.xlsx,.xls,.pptx,.txt,.md,.csv,.tsv,.html,.htm,.jpg,.jpeg,.png,.webp";
+
+const OUTPUT_FORMAT: ToolOption = {
+  key: "format",
+  label: "Output format",
+  type: "select",
+  default: "original",
+  choices: [
+    { value: "original", label: "Same as my file" },
+    { value: "pdf", label: "PDF" },
+  ],
+};
+
 const PAGES_OPTION: ToolOption = {
   key: "pages",
   label: "Pages",
