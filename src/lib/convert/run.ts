@@ -177,41 +177,12 @@ export async function runTool(
 
     case "excel-to-pdf": {
       onProgress("Reading workbook…");
-      const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
-      const lines: string[] = [];
-      for (const sheetName of wb.SheetNames) {
-        const rows = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[sheetName]!, {
-          header: 1,
-          blankrows: false,
-          raw: false,
-        });
-        lines.push(`# ${sheetName}`, "");
-        const widths: number[] = [];
-        rows.forEach((row) =>
-          row.forEach((cell, i) => {
-            widths[i] = Math.max(widths[i] ?? 0, String(cell ?? "").length);
-          }),
-        );
-        rows.forEach((row) => {
-          lines.push(
-            row.map((cell, i) => String(cell ?? "").padEnd(Math.min(widths[i] ?? 0, 28))).join("  ").trimEnd(),
-          );
-        });
-        lines.push("", "");
-      }
-      return [{ name: `${stem}.pdf`, blob: await textLinesToPdf(lines, { monospace: true, fontSize: 9 }) }];
+      return [{ name: `${stem}.pdf`, blob: await excelToPdfBlob(file) }];
     }
 
     case "powerpoint-to-pdf": {
       onProgress("Reading slides…");
-      const slides = await pptxToSlides(file);
-      const lines: string[] = [];
-      slides.forEach((slide) => {
-        lines.push(`# ${slide.title}`);
-        slide.lines.forEach((l) => lines.push(l));
-        lines.push("", "");
-      });
-      return [{ name: `${stem}.pdf`, blob: await textLinesToPdf(lines) }];
+      return [{ name: `${stem}.pdf`, blob: await pptxToPdfBlob(file) }];
     }
 
     case "txt-to-pdf": {
@@ -220,22 +191,7 @@ export async function runTool(
     }
 
     case "csv-to-pdf": {
-      const text = await file.text();
-      const delimiter = file.name.toLowerCase().endsWith(".tsv") ? "\t" : ",";
-      const rows = text
-        .split(/\r?\n/)
-        .filter((r) => r.trim())
-        .map((r) => r.split(delimiter).map((c) => c.replace(/^"|"$/g, "").trim()));
-      const widths: number[] = [];
-      rows.forEach((row) =>
-        row.forEach((cell, i) => {
-          widths[i] = Math.max(widths[i] ?? 0, cell.length);
-        }),
-      );
-      const lines = rows.map((row) =>
-        row.map((cell, i) => cell.padEnd(Math.min(widths[i] ?? 0, 24))).join("  ").trimEnd(),
-      );
-      return [{ name: `${stem}.pdf`, blob: await textLinesToPdf(lines, { monospace: true, fontSize: 9 }) }];
+      return [{ name: `${stem}.pdf`, blob: await csvToPdfBlob(file) }];
     }
 
     case "html-to-pdf": {
