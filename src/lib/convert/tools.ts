@@ -422,8 +422,8 @@ export const CATEGORY_LABELS: Record<ToolCategory, string> = {
   "convert-to-pdf": "Convert to PDF",
   "convert-from-pdf": "Convert from PDF",
   images: "Image tools",
-  organize: "Organize PDF",
-  secure: "Secure PDF",
+  organize: "Organize pages",
+  secure: "Protect & watermark",
 };
 
 export function getTool(id: string) {
