@@ -567,6 +567,84 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
   }
 }
 
+// Tools that work on PDF pages internally but accept any document type.
+const UNIVERSAL_TOOLS = new Set([
+  "merge-pdf",
+  "split-pdf",
+  "remove-pages",
+  "extract-pages",
+  "rotate-pdf",
+  "compress-pdf",
+  "watermark-pdf",
+  "protect-pdf",
+  "unlock-pdf",
+]);
+
+const EXT_TO_PDF_TOOL: Record<string, string> = {
+  docx: "pdf-to-word",
+  xlsx: "pdf-to-excel",
+  xls: "pdf-to-excel",
+  pptx: "pdf-to-powerpoint",
+  txt: "pdf-to-txt",
+  md: "pdf-to-markdown",
+  csv: "pdf-to-csv",
+  tsv: "pdf-to-csv",
+  html: "pdf-to-html",
+  htm: "pdf-to-html",
+  jpg: "pdf-to-image",
+  jpeg: "pdf-to-image",
+  png: "pdf-to-image",
+  webp: "pdf-to-image",
+};
+
+async function ensurePdf(file: File, onProgress: ProgressFn): Promise<File> {
+  if (extOf(file.name) === "pdf") return file;
+  onProgress(`Converting ${file.name} to PDF first…`);
+  const blob = await docToPdfBlob(file);
+  return new File([blob], `${baseName(file.name)}.pdf`, { type: PDF_MIME });
+}
+
+/** Convert a finished PDF output back into the source document's format. */
+async function pdfBackToExt(output: Output, ext: string, onProgress: ProgressFn): Promise<Output[]> {
+  const toolId = EXT_TO_PDF_TOOL[ext];
+  if (!toolId) return [output];
+  const pdfFile = new File([output.blob], output.name, { type: PDF_MIME });
+  const opts: Options = IMAGE_MIME[ext] ? { format: ext === "jpeg" ? "jpg" : ext, quality: "2" } : {};
+  return runToolInner(toolId, [pdfFile], opts, onProgress);
+}
+
+export async function runTool(
+  toolId: string,
+  files: File[],
+  opts: Options,
+  onProgress: ProgressFn = () => {},
+): Promise<Output[]> {
+  if (!UNIVERSAL_TOOLS.has(toolId) || files.every((f) => extOf(f.name) === "pdf")) {
+    return runToolInner(toolId, files, opts, onProgress);
+  }
+
+  // Any-document mode: normalize every input to PDF, run the tool, then convert back.
+  const pdfFiles: File[] = [];
+  for (const [index, item] of files.entries()) {
+    onProgress(`Preparing ${index + 1} of ${files.length}…`, (index / files.length) * 30);
+    pdfFiles.push(await ensurePdf(item, onProgress));
+  }
+  const outputs = await runToolInner(toolId, pdfFiles, opts, (m, p) =>
+    onProgress(m, p === undefined ? undefined : 30 + p * 0.6),
+  );
+
+  const exts = new Set(files.map((f) => extOf(f.name)));
+  const target = opts["format"] === "pdf" || exts.size > 1 ? "pdf" : [...exts][0]!;
+  if (target === "pdf") return outputs;
+
+  onProgress("Converting back to your format…", 95);
+  const converted: Output[] = [];
+  for (const output of outputs) {
+    converted.push(...(await pdfBackToExt(output, target, onProgress)));
+  }
+  return converted;
+}
+
 /** Password-protect finished outputs: PDFs get AES-256 encryption, other formats a protected ZIP. */
 export async function protectOutputs(outputs: Output[], password: string): Promise<Output[]> {
   const protectedOutputs: Output[] = [];
