@@ -156,7 +156,7 @@ function blobFromText(text: string, mime: string) {
   return new Blob([text], { type: `${mime};charset=utf-8` });
 }
 
-export async function runTool(
+async function runToolInner(
   toolId: string,
   files: File[],
   opts: Options,
