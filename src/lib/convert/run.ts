@@ -36,6 +36,97 @@ const IMAGE_MIME: Record<string, string> = {
   webp: "image/webp",
 };
 
+const extOf = (name: string) => (/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase();
+
+async function excelToPdfBlob(file: File): Promise<Blob> {
+  const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  const lines: string[] = [];
+  for (const sheetName of wb.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[sheetName]!, {
+      header: 1,
+      blankrows: false,
+      raw: false,
+    });
+    lines.push(`# ${sheetName}`, "");
+    const widths: number[] = [];
+    rows.forEach((row) =>
+      row.forEach((cell, i) => {
+        widths[i] = Math.max(widths[i] ?? 0, String(cell ?? "").length);
+      }),
+    );
+    rows.forEach((row) => {
+      lines.push(
+        row.map((cell, i) => String(cell ?? "").padEnd(Math.min(widths[i] ?? 0, 28))).join("  ").trimEnd(),
+      );
+    });
+    lines.push("", "");
+  }
+  return textLinesToPdf(lines, { monospace: true, fontSize: 9 });
+}
+
+async function pptxToPdfBlob(file: File): Promise<Blob> {
+  const slides = await pptxToSlides(file);
+  const lines: string[] = [];
+  slides.forEach((slide) => {
+    lines.push(`# ${slide.title}`);
+    slide.lines.forEach((l) => lines.push(l));
+    lines.push("", "");
+  });
+  return textLinesToPdf(lines);
+}
+
+async function csvToPdfBlob(file: File): Promise<Blob> {
+  const text = await file.text();
+  const delimiter = file.name.toLowerCase().endsWith(".tsv") ? "\t" : ",";
+  const rows = text
+    .split(/\r?\n/)
+    .filter((r) => r.trim())
+    .map((r) => r.split(delimiter).map((c) => c.replace(/^"|"$/g, "").trim()));
+  const widths: number[] = [];
+  rows.forEach((row) =>
+    row.forEach((cell, i) => {
+      widths[i] = Math.max(widths[i] ?? 0, cell.length);
+    }),
+  );
+  const lines = rows.map((row) =>
+    row.map((cell, i) => cell.padEnd(Math.min(widths[i] ?? 0, 24))).join("  ").trimEnd(),
+  );
+  return textLinesToPdf(lines, { monospace: true, fontSize: 9 });
+}
+
+/** Turn any supported document into a PDF so organize/secure tools can work on it. */
+async function docToPdfBlob(file: File): Promise<Blob> {
+  switch (extOf(file.name)) {
+    case "docx":
+      return textLinesToPdf(await docxToLines(file));
+    case "xlsx":
+    case "xls":
+      return excelToPdfBlob(file);
+    case "pptx":
+      return pptxToPdfBlob(file);
+    case "txt":
+    case "md":
+    case "markdown":
+    case "log":
+      return textLinesToPdf((await file.text()).split(/\r?\n/), { title: baseName(file.name) });
+    case "csv":
+    case "tsv":
+      return csvToPdfBlob(file);
+    case "html":
+    case "htm":
+      return textLinesToPdf(htmlToLines(await file.text()));
+    case "jpg":
+    case "jpeg":
+    case "png":
+    case "webp":
+    case "gif":
+    case "bmp":
+      return imagesToPdf([file], "fit", 0);
+    default:
+      throw new Error(`Files of type .${extOf(file.name)} are not supported by this tool.`);
+  }
+}
+
 async function loadPdf(file: File, password?: string) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   try {
