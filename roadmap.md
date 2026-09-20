@@ -5,3 +5,4 @@
 - [x] Fix image-based tools (pdfjs legacy build under Vite)
 - [x] Compress, merge, split, select pages, delete pages, rotate, watermark, protect available for every document type (Word, Excel, PowerPoint, images, text…) — non-PDF inputs are converted to PDF, processed, and converted back, with a "keep original format / PDF" choice
 - [x] Clearer error when page numbers exceed document length
+- [x] Preserve PDF spacing, font appearance, images, and page layout in Word, Excel, and PowerPoint conversions, with editable-text mode retained
