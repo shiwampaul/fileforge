@@ -460,7 +460,13 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
       const source = await loadPdf(file);
       const count = source.getPageCount();
       const remove = parseRanges(opt("pages") ?? "", count);
-      if (!remove.length) throw new Error("Tell us which pages to delete, for example 2, 5-7.");
+      if (!remove.length) {
+        throw new Error(
+          opt("pages")?.trim()
+            ? `This document only has ${count} page${count === 1 ? "" : "s"} — those page numbers don't exist.`
+            : "Tell us which pages to delete, for example 2, 5-7.",
+        );
+      }
       if (remove.length === count) throw new Error("You cannot delete every page.");
       const keep = Array.from({ length: count }, (_, i) => i).filter((i) => !remove.includes(i));
       const doc = await PDFDocument.create();
@@ -472,7 +478,13 @@ h2{margin-top:2.5rem;font-size:1rem;letter-spacing:.08em;text-transform:uppercas
     case "extract-pages": {
       const source = await loadPdf(file);
       const keep = parseRanges(opt("pages") ?? "", source.getPageCount());
-      if (!keep.length) throw new Error("Tell us which pages to keep, for example 1, 4-6.");
+      if (!keep.length) {
+        throw new Error(
+          opt("pages")?.trim()
+            ? `This document only has ${source.getPageCount()} page${source.getPageCount() === 1 ? "" : "s"} — those page numbers don't exist.`
+            : "Tell us which pages to keep, for example 1, 4-6.",
+        );
+      }
       const doc = await PDFDocument.create();
       const pages = await doc.copyPages(source, keep);
       pages.forEach((page) => doc.addPage(page));
