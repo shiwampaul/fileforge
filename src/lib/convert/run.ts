@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, degrees, rgb } from "@cantoo/pdf-lib";
 import * as XLSX from "xlsx";
-import { Document, Packer, Paragraph, TextRun, HeadingLevel } from "docx";
+import { Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, SectionType } from "docx";
 import { canvasToBlob, extractPdfText, renderPdfPages } from "./pdfjs";
 import {
   PDF_MIME,
@@ -156,6 +156,120 @@ function blobFromText(text: string, mime: string) {
   return new Blob([text], { type: `${mime};charset=utf-8` });
 }
 
+const OFFICE_PAGE_WIDTH_DXA = 11906;
+const OFFICE_PAGE_WIDTH_PX = 794;
+
+async function canvasToDataUrl(canvas: HTMLCanvasElement): Promise<string> {
+  const blob = await canvasToBlob(canvas, "image/png");
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return `data:image/png;base64,${btoa(binary)}`;
+}
+
+async function pdfToExactWord(file: File, onProgress: ProgressFn): Promise<Blob> {
+  const canvases = await renderPdfPages(file, 2, (done, total) =>
+    onProgress(`Preserving page ${done} of ${total}…`, (done / total) * 80),
+  );
+  const sections = await Promise.all(
+    canvases.map(async (canvas, index) => {
+      const imageHeight = Math.round((OFFICE_PAGE_WIDTH_PX * canvas.height) / canvas.width);
+      const pageHeight = Math.round((OFFICE_PAGE_WIDTH_DXA * canvas.height) / canvas.width);
+      const png = new Uint8Array(await (await canvasToBlob(canvas, "image/png")).arrayBuffer());
+      return {
+        properties: {
+          type: index === 0 ? undefined : SectionType.NEXT_PAGE,
+          page: {
+            size: { width: OFFICE_PAGE_WIDTH_DXA, height: pageHeight },
+            margin: { top: 0, right: 0, bottom: 0, left: 0, header: 0, footer: 0, gutter: 0 },
+          },
+        },
+        children: [
+          new Paragraph({
+            spacing: { before: 0, after: 0, line: 1 },
+            children: [
+              new ImageRun({
+                type: "png",
+                data: png,
+                transformation: { width: OFFICE_PAGE_WIDTH_PX, height: imageHeight },
+                altText: {
+                  title: `PDF page ${index + 1}`,
+                  description: `Exact visual copy of PDF page ${index + 1}`,
+                  name: `Page ${index + 1}`,
+                },
+              }),
+            ],
+          }),
+        ],
+      };
+    }),
+  );
+  return Packer.toBlob(new Document({ sections }));
+}
+
+async function pdfToExactExcel(file: File, onProgress: ProgressFn): Promise<Blob> {
+  const canvases = await renderPdfPages(file, 2, (done, total) =>
+    onProgress(`Preserving page ${done} of ${total}…`, (done / total) * 70),
+  );
+  const ExcelJS = await import("exceljs");
+  const workbook = new ExcelJS.Workbook();
+
+  for (const [index, canvas] of canvases.entries()) {
+    const sheet = workbook.addWorksheet(`Page ${index + 1}`, {
+      views: [{ showGridLines: false }],
+      pageSetup: { fitToPage: true, fitToWidth: 1, fitToHeight: 1, margins: { left: 0, right: 0, top: 0, bottom: 0, header: 0, footer: 0 } },
+    });
+    const targetWidth = 1000;
+    const targetHeight = Math.round((targetWidth * canvas.height) / canvas.width);
+    const imageId = workbook.addImage({ base64: await canvasToDataUrl(canvas), extension: "png" });
+    sheet.addImage(imageId, { tl: { col: 0, row: 0 }, ext: { width: targetWidth, height: targetHeight } });
+    const columnCount = Math.max(1, Math.ceil(targetWidth / 64));
+    const rowCount = Math.max(1, Math.ceil(targetHeight / 20));
+    for (let column = 1; column <= columnCount; column++) sheet.getColumn(column).width = 9;
+    for (let row = 1; row <= rowCount; row++) sheet.getRow(row).height = 15;
+  }
+
+  onProgress("Building workbook…", 90);
+  const bytes = await workbook.xlsx.writeBuffer();
+  return new Blob([bytes as BlobPart], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+}
+
+async function pdfToExactPowerPoint(file: File, onProgress: ProgressFn): Promise<Blob> {
+  const canvases = await renderPdfPages(file, 2, (done, total) =>
+    onProgress(`Preserving page ${done} of ${total}…`, (done / total) * 75),
+  );
+  const first = canvases[0];
+  if (!first) throw new Error("This PDF has no pages to convert.");
+  const PptxGenJS = (await import("pptxgenjs")).default;
+  const pptx = new PptxGenJS();
+  const slideWidth = 10;
+  const slideHeight = (slideWidth * first.height) / first.width;
+  pptx.defineLayout({ name: "PDF_PAGE", width: slideWidth, height: slideHeight });
+  pptx.layout = "PDF_PAGE";
+
+  for (const canvas of canvases) {
+    const slide = pptx.addSlide();
+    slide.background = { color: "FFFFFF" };
+    const pageRatio = canvas.width / canvas.height;
+    const slideRatio = slideWidth / slideHeight;
+    const width = pageRatio > slideRatio ? slideWidth : slideHeight * pageRatio;
+    const height = pageRatio > slideRatio ? slideWidth / pageRatio : slideHeight;
+    slide.addImage({
+      data: await canvasToDataUrl(canvas),
+      x: (slideWidth - width) / 2,
+      y: (slideHeight - height) / 2,
+      w: width,
+      h: height,
+    });
+  }
+  return (await pptx.write({ outputType: "blob" })) as Blob;
+}
+
 async function runToolInner(
   toolId: string,
   files: File[],
@@ -207,6 +321,10 @@ async function runToolInner(
 
     // ---------- From PDF ----------
     case "pdf-to-word": {
+      if ((opt("layout") || "exact") === "exact") {
+        onProgress("Recreating the original layout…");
+        return [{ name: `${stem}.docx`, blob: await pdfToExactWord(file, onProgress) }];
+      }
       onProgress("Extracting text…");
       const pages = await extractPdfText(file);
       const children: Paragraph[] = [];
@@ -228,6 +346,10 @@ async function runToolInner(
     }
 
     case "pdf-to-excel": {
+      if ((opt("layout") || "exact") === "exact") {
+        onProgress("Recreating the original layout…");
+        return [{ name: `${stem}.xlsx`, blob: await pdfToExactExcel(file, onProgress) }];
+      }
       onProgress("Detecting rows and columns…");
       const pages = await extractPdfText(file);
       const wb = XLSX.utils.book_new();
@@ -247,6 +369,10 @@ async function runToolInner(
     }
 
     case "pdf-to-powerpoint": {
+      if ((opt("layout") || "exact") === "exact") {
+        onProgress("Recreating the original layout…");
+        return [{ name: `${stem}.pptx`, blob: await pdfToExactPowerPoint(file, onProgress) }];
+      }
       onProgress("Building slides…");
       const pages = await extractPdfText(file);
       const PptxGenJS = (await import("pptxgenjs")).default;
@@ -621,7 +747,9 @@ async function pdfBackToExt(output: Output, ext: string, onProgress: ProgressFn)
   const toolId = EXT_TO_PDF_TOOL[ext];
   if (!toolId) return [output];
   const pdfFile = new File([output.blob], output.name, { type: PDF_MIME });
-  const opts: Options = IMAGE_MIME[ext] ? { format: ext === "jpeg" ? "jpg" : ext, quality: "2" } : {};
+  const opts: Options = IMAGE_MIME[ext]
+    ? { format: ext === "jpeg" ? "jpg" : ext, quality: "2" }
+    : { layout: "exact" };
   return runToolInner(toolId, [pdfFile], opts, onProgress);
 }
 

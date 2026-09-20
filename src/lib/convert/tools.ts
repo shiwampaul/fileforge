@@ -56,6 +56,18 @@ const PAGES_OPTION: ToolOption = {
   help: "Leave empty to apply to all pages.",
 };
 
+const PDF_LAYOUT: ToolOption = {
+  key: "layout",
+  label: "Conversion style",
+  type: "select",
+  default: "exact",
+  choices: [
+    { value: "exact", label: "Exact layout — looks like the PDF" },
+    { value: "editable", label: "Editable text — layout may change" },
+  ],
+  help: "Exact layout preserves fonts, spacing, images and page design. Editable mode lets you change the text.",
+};
+
 export const TOOLS: Tool[] = [
   // ---- To PDF ----
   {
@@ -140,28 +152,31 @@ export const TOOLS: Tool[] = [
   {
     id: "pdf-to-word",
     title: "PDF to Word",
-    description: "Editable .docx with the text of every page.",
+    description: "Preserve the original page design or extract editable text into Word.",
     icon: "FileType",
     category: "convert-from-pdf",
     accept: ".pdf",
+    options: [PDF_LAYOUT],
     action: "Convert to Word",
   },
   {
     id: "pdf-to-excel",
     title: "PDF to Excel",
-    description: "Rows and columns detected from each page into .xlsx.",
+    description: "Preserve each original page or detect editable rows and columns.",
     icon: "Sheet",
     category: "convert-from-pdf",
     accept: ".pdf",
+    options: [PDF_LAYOUT],
     action: "Convert to Excel",
   },
   {
     id: "pdf-to-powerpoint",
     title: "PDF to PowerPoint",
-    description: "One editable slide per PDF page.",
+    description: "Preserve each PDF page exactly or create editable slide text.",
     icon: "Presentation",
     category: "convert-from-pdf",
     accept: ".pdf",
+    options: [PDF_LAYOUT],
     action: "Convert to PowerPoint",
   },
   {
