@@ -1,5 +1,7 @@
 # Roadmap
 
-1. Run full browser test of all tools (check_tools.py) — in progress
-2. Investigate report: protected PDF opening without password on second open — verify AES-256 output with pypdf
-3. Add "any document" versions of: compress, merge, split, select pages, delete pages, watermark (convert input to PDF internally, operate, convert back)
+- [x] Full browser test of every tool (23 cases: conversions, organize, secure) — all pass
+- [x] Investigate password-protection report — encryption verified strong (pypdf re-open test); "second open without password" is viewer session caching
+- [x] Fix image-based tools (pdfjs legacy build under Vite)
+- [x] Compress, merge, split, select pages, delete pages, rotate, watermark, protect available for every document type (Word, Excel, PowerPoint, images, text…) — non-PDF inputs are converted to PDF, processed, and converted back, with a "keep original format / PDF" choice
+- [x] Clearer error when page numbers exceed document length
