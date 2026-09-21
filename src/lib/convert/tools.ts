@@ -415,7 +415,7 @@ export const TOOLS: Tool[] = [
   {
     id: "protect-pdf",
     title: "Protect document",
-    description: "Lock any document with a password (AES-256 for PDFs, protected ZIP otherwise).",
+    description: "Lock any document as a directly-openable, password-protected PDF.",
     icon: "Lock",
     category: "secure",
     accept: DOC_ACCEPT,

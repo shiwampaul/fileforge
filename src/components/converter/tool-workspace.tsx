@@ -14,7 +14,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ToolIcon } from "./tool-icon";
 import type { Tool } from "@/lib/convert/tools";
-import { protectOutputs, runTool, zipOutputs, type Options, type Output } from "@/lib/convert/run";
+import { protectOutputs, runTool, type Options, type Output } from "@/lib/convert/run";
 
 type Stage = "files" | "working" | "password" | "done";
 
@@ -122,8 +122,9 @@ export function ToolWorkspace({
 
   const downloadAll = async () => {
     if (outputs.length === 1) return download(outputs[0]!);
-    const zip = await zipOutputs(outputs, `${tool?.id ?? "files"}.zip`);
-    download(zip);
+    outputs.forEach((output, index) => {
+      window.setTimeout(() => download(output), index * 180);
+    });
   };
 
   const isProtected = useMemo(() => outputs.some((o) => /-protected\.(pdf|zip)$/.test(o.name)), [outputs]);
@@ -132,8 +133,8 @@ export function ToolWorkspace({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto p-0 sm:max-w-2xl">
-        <div className="flex items-start gap-4 border-b border-border p-6">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] overflow-y-auto rounded-lg p-0 sm:max-h-[92vh] sm:max-w-2xl">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 border-b border-border p-4 pr-12 sm:gap-4 sm:p-6">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <ToolIcon name={tool.icon} className="size-5" />
           </span>
@@ -143,7 +144,7 @@ export function ToolWorkspace({
           </div>
         </div>
 
-        <div className="space-y-6 p-6">
+        <div className="space-y-5 p-4 sm:space-y-6 sm:p-6">
           {error && (
             <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>
           )}
@@ -152,7 +153,7 @@ export function ToolWorkspace({
             <>
               <div
                 data-active={dragging}
-                className="dropzone px-6 py-10 text-center"
+                className="dropzone px-4 py-8 text-center sm:px-6 sm:py-10"
                 onDragOver={(event) => {
                   event.preventDefault();
                   setDragging(true);
@@ -187,17 +188,20 @@ export function ToolWorkspace({
                   {files.map((file, index) => (
                     <li
                       key={`${file.name}-${index}`}
-                      className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm"
+                      className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-3 text-sm sm:gap-3 sm:px-4"
                     >
                       <span className="min-w-0 flex-1 truncate font-medium">{file.name}</span>
                       <span className="text-xs text-muted-foreground">{formatBytes(file.size)}</span>
-                      <button
-                        className="text-muted-foreground transition-colors hover:text-destructive"
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 text-muted-foreground hover:text-destructive"
                         onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
                         aria-label={`Remove ${file.name}`}
                       >
                         <X className="size-4" />
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -276,25 +280,29 @@ export function ToolWorkspace({
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <button
+                <Button
+                  type="button"
+                  variant="outline"
                   onClick={() => setWantsPassword(true)}
                   data-selected={wantsPassword === true}
-                  className="rounded-xl border border-border bg-card p-4 text-left transition-colors data-[selected=true]:border-primary data-[selected=true]:bg-primary/5"
+                  className="h-auto min-h-24 w-full flex-col items-start whitespace-normal rounded-lg p-4 text-left data-[selected=true]:border-primary data-[selected=true]:bg-primary/5"
                 >
                   <Lock className="size-5 text-primary" />
                   <p className="mt-2 font-medium">Yes, protect it</p>
                   <p className="text-xs text-muted-foreground">Ask for a password before opening.</p>
-                </button>
-                <button
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
                   onClick={() => setWantsPassword(false)}
                   disabled={forcedProtection}
                   data-selected={wantsPassword === false}
-                  className="rounded-xl border border-border bg-card p-4 text-left transition-colors disabled:opacity-40 data-[selected=true]:border-primary data-[selected=true]:bg-primary/5"
+                  className="h-auto min-h-24 w-full flex-col items-start whitespace-normal rounded-lg p-4 text-left data-[selected=true]:border-primary data-[selected=true]:bg-primary/5"
                 >
                   <Unlock className="size-5 text-muted-foreground" />
                   <p className="mt-2 font-medium">No, thanks</p>
                   <p className="text-xs text-muted-foreground">Download the file as it is.</p>
-                </button>
+                </Button>
               </div>
 
               {wantsPassword === true && (
@@ -320,7 +328,7 @@ export function ToolWorkspace({
                     />
                   </div>
                   <p className="text-xs text-muted-foreground sm:col-span-2">
-                    Keep this password safe — it cannot be recovered for you.
+                    Keep this password safe — it cannot be recovered. Non-PDF results are secured as a PDF that opens directly on phones.
                   </p>
                 </div>
               )}
@@ -347,23 +355,23 @@ export function ToolWorkspace({
                 {outputs.map((output) => (
                   <li
                     key={output.name}
-                    className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-3 sm:px-4"
                   >
                     <span className="min-w-0 flex-1 truncate font-medium">{output.name}</span>
-                    <span className="text-xs text-muted-foreground">{formatBytes(output.blob.size)}</span>
-                    <Button size="sm" variant="secondary" onClick={() => download(output)}>
+                    <span className="hidden text-xs text-muted-foreground sm:inline">{formatBytes(output.blob.size)}</span>
+                    <Button className="px-2 sm:px-3" size="sm" variant="secondary" onClick={() => download(output)}>
                       <Download className="size-4" /> Download
                     </Button>
                   </li>
                 ))}
               </ul>
 
-              <div className="flex flex-wrap gap-3">
-                <Button size="lg" className="flex-1" onClick={downloadAll}>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                <Button size="lg" className="w-full" onClick={downloadAll}>
                   <Download className="size-4" />
-                  {outputs.length > 1 ? "Download all as ZIP" : "Download your file"}
+                  {outputs.length > 1 ? "Download all files" : "Download your file"}
                 </Button>
-                <Button size="lg" variant="outline" onClick={() => setStage("files")}>
+                <Button className="w-full" size="lg" variant="outline" onClick={() => setStage("files")}>
                   Convert another
                 </Button>
               </div>

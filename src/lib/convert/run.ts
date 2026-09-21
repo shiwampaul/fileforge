@@ -20,6 +20,8 @@ import { buildZip } from "./zipcrypto";
 export interface Output {
   name: string;
   blob: Blob;
+  /** A PDF representation used when a non-PDF result must be password protected. */
+  protectionPdf?: Blob;
 }
 
 export type Options = Record<string, string>;
@@ -750,7 +752,8 @@ async function pdfBackToExt(output: Output, ext: string, onProgress: ProgressFn)
   const opts: Options = IMAGE_MIME[ext]
     ? { format: ext === "jpeg" ? "jpg" : ext, quality: "2" }
     : { layout: "exact" };
-  return runToolInner(toolId, [pdfFile], opts, onProgress);
+  const converted = await runToolInner(toolId, [pdfFile], opts, onProgress);
+  return converted.map((item) => ({ ...item, protectionPdf: output.blob }));
 }
 
 export async function runTool(
@@ -760,7 +763,13 @@ export async function runTool(
   onProgress: ProgressFn = () => {},
 ): Promise<Output[]> {
   if (!UNIVERSAL_TOOLS.has(toolId) || files.every((f) => extOf(f.name) === "pdf")) {
-    return runToolInner(toolId, files, opts, onProgress);
+    const outputs = await runToolInner(toolId, files, opts, onProgress);
+    if (files.length === 1 && extOf(files[0]!.name) === "pdf") {
+      return outputs.map((output) =>
+        output.name.toLowerCase().endsWith(".pdf") ? output : { ...output, protectionPdf: files[0] },
+      );
+    }
+    return outputs;
   }
 
   // Any-document mode: normalize every input to PDF, run the tool, then convert back.
@@ -785,33 +794,24 @@ export async function runTool(
   return converted;
 }
 
-/** Password-protect finished outputs: PDFs get AES-256 encryption, other formats a protected ZIP. */
+/** Password-protect finished outputs as directly-openable AES-256 PDFs. */
 export async function protectOutputs(outputs: Output[], password: string): Promise<Output[]> {
   const protectedOutputs: Output[] = [];
-  const others: Output[] = [];
 
   for (const output of outputs) {
-    if (output.name.toLowerCase().endsWith(".pdf")) {
-      const doc = await PDFDocument.load(new Uint8Array(await output.blob.arrayBuffer()), {
-        updateMetadata: false,
-      });
-      doc.encrypt({ userPassword: password, ownerPassword: password, algorithm: "AES-256" });
-      const bytes = await doc.save({ useObjectStreams: false });
-      protectedOutputs.push({
-        name: output.name.replace(/\.pdf$/i, "-protected.pdf"),
-        blob: new Blob([bytes as unknown as BlobPart], { type: PDF_MIME }),
-      });
-    } else {
-      others.push(output);
+    let pdfBlob = output.blob;
+    if (!output.name.toLowerCase().endsWith(".pdf")) {
+      pdfBlob = output.protectionPdf ?? await docToPdfBlob(new File([output.blob], output.name, { type: output.blob.type }));
     }
-  }
-
-  if (others.length) {
-    const entries = await Promise.all(
-      others.map(async (o) => ({ name: o.name, data: new Uint8Array(await o.blob.arrayBuffer()) })),
-    );
-    const zipName = others.length === 1 ? `${baseName(others[0]!.name)}-protected.zip` : "converted-protected.zip";
-    protectedOutputs.push({ name: zipName, blob: buildZip(entries, password) });
+    const doc = await PDFDocument.load(new Uint8Array(await pdfBlob.arrayBuffer()), {
+      updateMetadata: false,
+    });
+    doc.encrypt({ userPassword: password, ownerPassword: password, algorithm: "AES-256" });
+    const bytes = await doc.save({ useObjectStreams: false });
+    protectedOutputs.push({
+      name: `${baseName(output.name)}-protected.pdf`,
+      blob: new Blob([bytes as unknown as BlobPart], { type: PDF_MIME }),
+    });
   }
 
   return protectedOutputs;

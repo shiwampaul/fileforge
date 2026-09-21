@@ -62,9 +62,9 @@ function Home() {
   return (
     <div className="min-h-screen soft-surface">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="hero-surface flex size-9 items-center justify-center rounded-xl text-primary-foreground">
+        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-5 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="hero-surface flex size-9 shrink-0 items-center justify-center rounded-lg text-primary-foreground">
               <Zap className="size-4" strokeWidth={2.5} />
             </span>
             <span className="font-display text-lg font-bold tracking-tight">FileForge</span>
@@ -83,17 +83,20 @@ function Home() {
               Secure
             </a>
           </nav>
-          <Button onClick={() => inputRef.current?.click()}>Start a conversion</Button>
+          <Button className="shrink-0 px-3 sm:px-4" onClick={() => inputRef.current?.click()}>
+            <span className="sm:hidden">Convert</span>
+            <span className="hidden sm:inline">Start a conversion</span>
+          </Button>
         </div>
       </header>
 
       <main>
-        <section className="mx-auto max-w-6xl px-5 pt-14 pb-10 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+        <section className="mx-auto max-w-6xl px-4 pt-9 pb-7 text-center sm:px-5 sm:pt-14 sm:pb-10">
+          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
             <Sparkles className="size-3.5 text-primary" />
             Every conversion can end in a password-locked file
           </span>
-          <h1 className="mx-auto mt-5 max-w-3xl text-4xl leading-[1.05] font-extrabold sm:text-6xl">
+          <h1 className="mx-auto mt-5 max-w-3xl text-3xl leading-tight font-extrabold sm:text-6xl sm:leading-[1.05]">
             Convert any document,
             <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
               {" "}
@@ -107,7 +110,7 @@ function Home() {
 
           <div
             data-active={dragging}
-            className="dropzone mx-auto mt-9 max-w-2xl px-6 py-12"
+            className="dropzone mx-auto mt-7 max-w-2xl px-4 py-8 sm:mt-9 sm:px-6 sm:py-12"
             onDragOver={(event) => {
               event.preventDefault();
               setDragging(true);
@@ -136,8 +139,8 @@ function Home() {
             />
 
             {pendingFiles.length > 0 && (
-              <div className="mt-8 rounded-xl border border-border bg-card p-5 text-left">
-                <p className="text-sm font-semibold">
+              <div className="mt-6 rounded-lg border border-border bg-card p-4 text-left sm:mt-8 sm:p-5">
+                <p className="truncate text-sm font-semibold">
                   {pendingFiles[0]!.name}
                   {pendingFiles.length > 1 && ` +${pendingFiles.length - 1} more`}
                 </p>
@@ -146,13 +149,16 @@ function Home() {
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {suggested.map((tool) => (
-                    <button
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
                       key={tool.id}
                       onClick={() => openTool(tool, pendingFiles)}
-                      className="rounded-full border border-border bg-background px-3.5 py-1.5 text-sm font-medium transition-colors hover:border-primary hover:text-primary"
+                      className="h-auto min-h-8 whitespace-normal rounded-full px-3.5 py-1.5 text-left"
                     >
                       {tool.title}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -173,35 +179,37 @@ function Home() {
         </section>
 
         {grouped.map(({ category, tools }) => (
-          <section key={category} id={category} className="mx-auto max-w-6xl scroll-mt-24 px-5 py-10">
-            <div className="flex items-end justify-between gap-4">
+          <section key={category} id={category} className="mx-auto max-w-6xl scroll-mt-24 px-4 py-8 sm:px-5 sm:py-10">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
               <h2 className="text-2xl font-bold sm:text-3xl">{CATEGORY_LABELS[category]}</h2>
               <span className="text-sm text-muted-foreground">{tools.length} tools</span>
             </div>
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {tools.map((tool) => (
-                <button
+                <Button
+                  type="button"
+                  variant="outline"
                   key={tool.id}
                   onClick={() => openTool(tool)}
-                  className="tool-card group p-5 text-left"
+                  className="tool-card group h-full min-h-40 w-full flex-col items-start justify-start whitespace-normal p-5 text-left"
                 >
                   <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                     <ToolIcon name={tool.icon} className="size-5" />
                   </span>
                   <h3 className="mt-4 text-base font-semibold">{tool.title}</h3>
                   <p className="mt-1.5 text-sm text-muted-foreground">{tool.description}</p>
-                </button>
+                </Button>
               ))}
             </div>
           </section>
         ))}
 
-        <section className="mx-auto max-w-6xl px-5 py-14">
-          <div className="hero-surface rounded-3xl px-8 py-12 text-center text-primary-foreground">
-            <h2 className="text-3xl font-bold">Password protection on every result</h2>
+        <section className="mx-auto max-w-6xl px-4 py-10 sm:px-5 sm:py-14">
+          <div className="hero-surface rounded-lg px-5 py-9 text-center text-primary-foreground sm:px-8 sm:py-12">
+            <h2 className="text-2xl font-bold sm:text-3xl">Password protection on every result</h2>
             <p className="mx-auto mt-3 max-w-xl text-sm text-primary-foreground/85">
-              After each conversion you decide: download as-is, or set a password. PDFs are encrypted with
-              AES-256, and other formats arrive inside a password-protected ZIP.
+               After each conversion you decide: download as-is, or set a password. Protected results download
+               directly as AES-256 encrypted PDFs that open easily on phones.
             </p>
             <Button
               size="lg"
