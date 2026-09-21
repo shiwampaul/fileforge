@@ -181,7 +181,7 @@ async function pdfToExactWord(file: File, onProgress: ProgressFn): Promise<Blob>
       const png = new Uint8Array(await (await canvasToBlob(canvas, "image/png")).arrayBuffer());
       return {
         properties: {
-          type: index === 0 ? undefined : SectionType.NEXT_PAGE,
+          ...(index > 0 ? { type: SectionType.NEXT_PAGE } : {}),
           page: {
             size: { width: OFFICE_PAGE_WIDTH_DXA, height: pageHeight },
             margin: { top: 0, right: 0, bottom: 0, left: 0, header: 0, footer: 0, gutter: 0 },
