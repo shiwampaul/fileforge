@@ -386,6 +386,15 @@ export const TOOLS: Tool[] = [
 
   // ---- Secure ----
   {
+    id: "protect-video",
+    title: "Protect video / movie",
+    description: "Encrypt a video with a password and download its private browser player.",
+    icon: "Film",
+    category: "secure",
+    accept: ".mp4,.m4v,.webm,.mov",
+    action: "Continue to password",
+  },
+  {
     id: "watermark-pdf",
     title: "Add watermark",
     description: "Stamp text across the pages of any document — PDF, Word, Excel and more.",
@@ -461,6 +470,10 @@ const ORGANIZE_IDS = [
 export function toolsForFile(fileName: string): Tool[] {
   const ext = (/\.([^.]+)$/.exec(fileName)?.[1] ?? "").toLowerCase();
   const map: Record<string, string[]> = {
+    mp4: ["protect-video"],
+    m4v: ["protect-video"],
+    webm: ["protect-video"],
+    mov: ["protect-video"],
     pdf: [
       "pdf-to-word",
       "pdf-to-excel",

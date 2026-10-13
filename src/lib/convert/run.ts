@@ -16,12 +16,14 @@ import {
   textLinesToPdf,
 } from "./helpers";
 import { buildZip } from "./zipcrypto";
+import { protectVideo, validateVideo } from "./video-protection";
 
 export interface Output {
   name: string;
   blob: Blob;
   /** A PDF representation used when a non-PDF result must be password protected. */
   protectionPdf?: Blob;
+  video?: boolean;
 }
 
 export type Options = Record<string, string>;
@@ -762,6 +764,12 @@ export async function runTool(
   opts: Options,
   onProgress: ProgressFn = () => {},
 ): Promise<Output[]> {
+  if (toolId === "protect-video") {
+    const file = files[0];
+    if (!file) throw new Error("Choose a video first.");
+    validateVideo(file);
+    return [{ name: file.name, blob: file, video: true }];
+  }
   if (!UNIVERSAL_TOOLS.has(toolId) || files.every((f) => extOf(f.name) === "pdf")) {
     const outputs = await runToolInner(toolId, files, opts, onProgress);
     const source = files[0];
@@ -797,10 +805,14 @@ export async function runTool(
 }
 
 /** Password-protect finished outputs as directly-openable AES-256 PDFs. */
-export async function protectOutputs(outputs: Output[], password: string): Promise<Output[]> {
+export async function protectOutputs(outputs: Output[], password: string, progress: ProgressFn = () => {}): Promise<Output[]> {
   const protectedOutputs: Output[] = [];
 
   for (const output of outputs) {
+    if (output.video) {
+      protectedOutputs.push(await protectVideo(output, password, progress));
+      continue;
+    }
     let pdfBlob = output.blob;
     if (!output.name.toLowerCase().endsWith(".pdf")) {
       pdfBlob = output.protectionPdf ?? await docToPdfBlob(new File([output.blob], output.name, { type: output.blob.type }));
