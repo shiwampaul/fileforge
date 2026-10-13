@@ -764,9 +764,11 @@ export async function runTool(
 ): Promise<Output[]> {
   if (!UNIVERSAL_TOOLS.has(toolId) || files.every((f) => extOf(f.name) === "pdf")) {
     const outputs = await runToolInner(toolId, files, opts, onProgress);
-    if (files.length === 1 && extOf(files[0]!.name) === "pdf") {
+    const source = files[0];
+    if (files.length === 1 && source && extOf(source.name) === "pdf" &&
+        ["pdf-to-word", "pdf-to-excel", "pdf-to-powerpoint"].includes(toolId)) {
       return outputs.map((output) =>
-        output.name.toLowerCase().endsWith(".pdf") ? output : { ...output, protectionPdf: files[0] },
+        output.name.toLowerCase().endsWith(".pdf") ? output : { ...output, protectionPdf: source },
       );
     }
     return outputs;

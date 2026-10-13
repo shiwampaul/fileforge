@@ -274,8 +274,8 @@ export function ToolWorkspace({
               <div>
                 <h3 className="text-base font-semibold">Do you want this document password-protected?</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  PDFs are locked with AES-256 encryption. Other formats are delivered inside a
-                  password-protected ZIP.
+                  Download a password-protected PDF directly, with no ZIP to extract.
+                  Word, Excel, PowerPoint, text and image results become a PDF when protected.
                 </p>
               </div>
 
