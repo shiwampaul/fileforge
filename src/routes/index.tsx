@@ -62,7 +62,7 @@ function Home() {
   return (
     <div className="min-h-screen soft-surface">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur">
-        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-5 sm:py-4">
+        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-5 sm:py-4 md:flex md:justify-between">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="hero-surface flex size-9 shrink-0 items-center justify-center rounded-lg text-primary-foreground">
               <Zap className="size-4" strokeWidth={2.5} />
