@@ -8,3 +8,4 @@
 - [x] Preserve PDF spacing, font appearance, images, and page layout in Word, Excel, and PowerPoint conversions, with editable-text mode retained
 - [x] Download password-protected results directly as encrypted PDFs instead of ZIP files
 - [x] Make the homepage and conversion dialog fit and remain usable on mobile screens
+- [ ] Encrypt uploaded videos and download a password-unlocked browser player; verify wrong passwords, playback and re-locking

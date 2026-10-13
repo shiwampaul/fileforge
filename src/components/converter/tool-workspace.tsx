@@ -56,7 +56,8 @@ export function ToolWorkspace({
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const forcedProtection = tool?.id === "protect-pdf";
+  const videoProtection = tool?.id === "protect-video";
+  const forcedProtection = tool?.id === "protect-pdf" || videoProtection;
 
   useEffect(() => {
     if (!tool) return;
@@ -100,8 +101,8 @@ export function ToolWorkspace({
   };
 
   const applyPassword = async () => {
-    if (password.length < 4) {
-      setError("Use a password of at least 4 characters.");
+    if (password.length < (videoProtection ? 8 : 4)) {
+      setError(`Use a password of at least ${videoProtection ? 8 : 4} characters.`);
       return;
     }
     if (password !== confirmPassword) {
@@ -112,7 +113,9 @@ export function ToolWorkspace({
     setError(null);
     setProgress({ message: "Locking your file…", percent: 70 });
     try {
-      setOutputs(await protectOutputs(outputs, password));
+      setOutputs(await protectOutputs(outputs, password, (message, percent) => setProgress({ message, percent: percent ?? 70 })));
+      setPassword("");
+      setConfirmPassword("");
       setStage("done");
     } catch (err) {
       setError((err as Error).message || "The file could not be password-protected.");
@@ -127,7 +130,7 @@ export function ToolWorkspace({
     });
   };
 
-  const isProtected = useMemo(() => outputs.some((o) => /-protected\.(pdf|zip)$/.test(o.name)), [outputs]);
+  const isProtected = useMemo(() => outputs.some((o) => /-protected\.(pdf|html)$/.test(o.name)), [outputs]);
 
   if (!tool) return null;
 
@@ -250,6 +253,7 @@ export function ToolWorkspace({
               <Button size="lg" className="w-full" disabled={files.length === 0} onClick={convert}>
                 {tool.action}
               </Button>
+              {videoProtection && <p className="text-sm text-muted-foreground">Up to 200 MB. Downloads as an encrypted HTML player, not MP4 or ZIP. Open it in a browser that runs local HTML files; some phone file viewers cannot. Standard video apps cannot open it.</p>}
             </>
           )}
 
@@ -272,14 +276,16 @@ export function ToolWorkspace({
               </div>
 
               <div>
-                <h3 className="text-base font-semibold">Do you want this document password-protected?</h3>
+                <h3 className="text-base font-semibold">{videoProtection ? "Set your video password" : "Do you want this document password-protected?"}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
+                  {videoProtection ? "The downloaded player asks for your password on each fresh open. Ordinary video files do not support an opening password." : <>
                   Download a password-protected PDF directly, with no ZIP to extract.
                   Word, Excel, PowerPoint, text and image results become a PDF when protected.
+                  </>}
                 </p>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              {!videoProtection && <div className="grid gap-3 sm:grid-cols-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -303,7 +309,7 @@ export function ToolWorkspace({
                   <p className="mt-2 font-medium">No, thanks</p>
                   <p className="text-xs text-muted-foreground">Download the file as it is.</p>
                 </Button>
-              </div>
+              </div>}
 
               {wantsPassword === true && (
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -328,7 +334,7 @@ export function ToolWorkspace({
                     />
                   </div>
                   <p className="text-xs text-muted-foreground sm:col-span-2">
-                    Keep this password safe — it cannot be recovered. Non-PDF results are secured as a PDF that opens directly on phones.
+                    {videoProtection ? "Use at least 8 characters. Your password cannot be recovered. Anyone who unlocks a video can copy or record it; this is not DRM." : "Keep this password safe — it cannot be recovered. Non-PDF results are secured as a PDF that opens directly on phones."}
                   </p>
                 </div>
               )}
