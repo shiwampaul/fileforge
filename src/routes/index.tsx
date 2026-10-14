@@ -13,7 +13,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Convert PDF to Word, Excel, PowerPoint, text, CSV, HTML or images and back, merge, split, rotate, compress and watermark PDFs — then password-protect every result. Runs entirely in your browser.",
+           "Convert documents and images, organize PDFs and encrypt videos in a password-protected browser player. FileForge processes files on your device.",
       },
       { property: "og:title", content: "FileForge — Convert files and lock them with a password" },
       {
