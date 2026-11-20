@@ -261,7 +261,7 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
   pptx.author = "FileForge";
   pptx.title = guide.title;
   pptx.subject = guide.subtitle;
-  pptx.theme = { headFontFace: "Aptos Display", bodyFontFace: "Aptos", lang: "en-US" };
+  pptx.theme = { headFontFace: "Aptos Display", bodyFontFace: "Aptos" };
 
   const palette = { ink: "262A36", muted: "606B75", red: "B82934", teal: "147474", pale: "EFF5F3", line: "CCD8D5", white: "FFFFFF" };
   const addFooter = (slide: ReturnType<typeof pptx.addSlide>, index: number) => {
@@ -293,7 +293,7 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
         text: cleanSlideText(text),
         options: { bullet: { indent: 14 }, hanging: 3, breakLine: index < items.length - 1, paraSpaceAfterPt: 9 },
       })),
-      { x: 0.78, y, w: 11.5, h: height, fontFace: "Aptos", fontSize: 18, color: palette.ink, valign: "top", breakLine: false, fit: "shrink", margin: 0.03, paraSpaceAfterPt: 9, bullet: { indent: 15 }, hanging: 3 },
+      { x: 0.78, y, w: 11.5, h: height, fontFace: "Aptos", fontSize: 18, color: palette.ink, valign: "top", breakLine: false, fit: "shrink", margin: 0.03, paraSpaceAfter: 9, bullet: { indent: 15 }, hanging: 3 },
     );
   };
   const addDiagram = (slide: ReturnType<typeof pptx.addSlide>, diagram: NonNullable<ContentGuide["sections"][number]["diagram"]>, y: number) => {
@@ -346,14 +346,14 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
       });
       slide.addText(cleanSlideText(label), {
         x: startX + col * (boxW + gap) + 0.06, y: y + 0.49 + row * (boxH + 0.28), w: boxW - 0.12, h: boxH - 0.04,
-        fontFace: "Aptos", fontSize: 11, bold: true, color: palette.ink, align: "center", valign: "mid", margin: 0.03, fit: "shrink",
+        fontFace: "Aptos", fontSize: 11, bold: true, color: palette.ink, align: "center", valign: "middle", margin: 0.03, fit: "shrink",
       });
     });
   };
 
   let slide = newSlide();
   slide.addShape(pptx.ShapeType.rect, { x: 0.18, y: 0, w: 13.15, h: 7.05, line: { color: palette.pale, transparency: 100 }, fill: { color: palette.pale } });
-  slide.addText(cleanSlideText(guide.title), { x: 0.85, y: 1.35, w: 11.6, h: 1.8, fontFace: "Aptos Display", fontSize: 38, bold: true, color: palette.ink, fit: "shrink", valign: "mid", margin: 0 });
+  slide.addText(cleanSlideText(guide.title), { x: 0.85, y: 1.35, w: 11.6, h: 1.8, fontFace: "Aptos Display", fontSize: 38, bold: true, color: palette.ink, fit: "shrink", valign: "middle", margin: 0 });
   slide.addText(cleanSlideText(guide.subtitle), { x: 0.88, y: 3.25, w: 10.8, h: 0.95, fontFace: "Aptos", fontSize: 20, color: palette.muted, valign: "top", fit: "shrink", margin: 0 });
 
   slide = newSlide();
@@ -399,7 +399,7 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
           text: `${cleanSlideText(term)}: ${cleanSlideText(definition)}`,
           options: { bullet: { indent: 12 }, hanging: 3, breakLine: index < entries.length - 1, paraSpaceAfterPt: 10 },
         })),
-        { x: 0.85, y: 1.4, w: 11.45, h: 5.4, fontFace: "Aptos", fontSize: 15, color: palette.ink, valign: "top", breakLine: false, fit: "shrink", margin: 0.04, paraSpaceAfterPt: 10, bullet: { indent: 13 }, hanging: 3 },
+        { x: 0.85, y: 1.4, w: 11.45, h: 5.4, fontFace: "Aptos", fontSize: 15, color: palette.ink, valign: "top", breakLine: false, fit: "shrink", margin: 0.04, paraSpaceAfter: 10, bullet: { indent: 13 }, hanging: 3 },
       );
     }
   }

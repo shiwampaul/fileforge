@@ -72,7 +72,6 @@ export const analyzeContent = createServerFn({ method: "POST" })
     try {
       const response = await generateResponse({
         model: "openai/gpt-6-astra",
-        store: false,
         max_output_tokens: 32000,
         reasoning: { effort: "high" },
         text: {
