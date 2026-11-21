@@ -293,11 +293,11 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
         text: cleanSlideText(text),
         options: { bullet: { indent: 14 }, hanging: 3, breakLine: index < items.length - 1, paraSpaceAfterPt: 9 },
       })),
-      { x: 0.78, y, w: 11.5, h: height, fontFace: "Aptos", fontSize: 18, color: palette.ink, valign: "top", breakLine: false, fit: "shrink", margin: 0.03, paraSpaceAfter: 9, bullet: { indent: 15 }, hanging: 3 },
+      { x: 0.78, y, w: 11.5, h: height, fontFace: "Aptos", fontSize: 18, color: palette.ink, valign: "top", breakLine: false, fit: "shrink", margin: 0.03, paraSpaceAfter: 9, bullet: { indent: 15 } },
     );
   };
   const addDiagram = (slide: ReturnType<typeof pptx.addSlide>, diagram: NonNullable<ContentGuide["sections"][number]["diagram"]>, y: number) => {
-    const nodes = diagram.nodes.slice(0, 8);
+    const nodes = diagram.nodes.slice(0, 12);
     if (!nodes.length) return;
     const columns = Math.min(nodes.length, 4);
     const rows = Math.ceil(nodes.length / columns);
@@ -312,21 +312,23 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
       const fromY = Math.floor(connection.from / columns);
       const toX = connection.to % columns;
       const toY = Math.floor(connection.to / columns);
-      if (fromY !== toY || Math.abs(fromX - toX) !== 1) continue;
-      const left = Math.min(fromX, toX);
-      const right = Math.max(fromX, toX);
+      const fromCenterX = startX + fromX * (boxW + gap) + boxW / 2;
+      const fromCenterY = y + 0.45 + fromY * (boxH + 0.28) + boxH / 2;
+      const toCenterX = startX + toX * (boxW + gap) + boxW / 2;
+      const toCenterY = y + 0.45 + toY * (boxH + 0.28) + boxH / 2;
       slide.addShape(pptx.ShapeType.line, {
-        x: startX + left * (boxW + gap) + boxW,
-        y: y + 0.45 + fromY * (boxH + 0.28) + boxH / 2,
-        w: gap,
-        h: 0,
+        x: Math.min(fromCenterX, toCenterX),
+        y: Math.min(fromCenterY, toCenterY),
+        w: Math.max(Math.abs(toCenterX - fromCenterX), 0.01),
+        h: Math.abs(toCenterY - fromCenterY),
+        flipV: (toCenterX - fromCenterX) * (toCenterY - fromCenterY) < 0,
         line: { color: palette.teal, width: 1.5, endArrowType: fromX < toX ? "triangle" : "none", beginArrowType: fromX > toX ? "triangle" : "none" },
       });
       if (connection.label) {
         slide.addText(cleanSlideText(connection.label).slice(0, 26), {
-          x: startX + left * (boxW + gap) + boxW,
-          y: y + 0.37 + fromY * (boxH + 0.28),
-          w: gap,
+          x: Math.min(fromCenterX, toCenterX) + Math.abs(toCenterX - fromCenterX) / 2 - 0.45,
+          y: Math.min(fromCenterY, toCenterY) + Math.abs(toCenterY - fromCenterY) / 2 - 0.08,
+          w: 0.9,
           h: 0.2,
           fontFace: "Aptos",
           fontSize: 7,
@@ -360,12 +362,17 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
   addHeading(slide, "At a glance");
   slide.addText(cleanSlideText(guide.overview), { x: 0.75, y: 1.3, w: 11.7, h: 3, fontFace: "Aptos", fontSize: 22, color: palette.ink, valign: "top", fit: "shrink", margin: 0.04, breakLine: false });
   addHeading(slide, "Key takeaways", 4.45);
-  addBullets(slide, guide.keyTakeaways.slice(0, 7), 5.15, 1.72);
+  addBullets(slide, guide.keyTakeaways.slice(0, 5), 5.15, 1.72);
+  for (let offset = 5; offset < guide.keyTakeaways.length; offset += 9) {
+    const takeawaySlide = newSlide();
+    addHeading(takeawaySlide, "Key takeaways — continued");
+    addBullets(takeawaySlide, guide.keyTakeaways.slice(offset, offset + 9), 1.4, 5.4);
+  }
 
   guide.sections.forEach((section, index) => {
-    const details = section.details.length ? section.details : section.keyPoints;
+    const details = [...section.details, ...section.keyPoints.map((point) => `Key point: ${point}`)];
     const chunks: string[][] = [];
-    const perSlide = section.diagram ? 6 : 9;
+    const perSlide = section.diagram ? 5 : 8;
     for (let i = 0; i < details.length; i += perSlide) chunks.push(details.slice(i, i + perSlide));
     const extraSlides = chunks.length > 1 ? chunks.slice(1) : [];
     const firstSlide = newSlide();
@@ -373,11 +380,6 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
     firstSlide.addText(cleanSlideText(section.explanation), { x: 0.75, y: 1.25, w: 11.8, h: 1.05, fontFace: "Aptos", fontSize: 16, color: palette.muted, valign: "top", fit: "shrink", margin: 0 });
     addBullets(firstSlide, chunks[0] ?? section.keyPoints.slice(0, 7), 2.42, section.diagram ? 2.05 : 3.7);
     if (section.diagram) addDiagram(firstSlide, section.diagram, 4.55);
-    if (section.examples.length) {
-      const exampleY = section.diagram ? 6.4 : 6;
-      firstSlide.addText("Example", { x: 0.75, y: exampleY, w: 11.5, h: 0.23, fontFace: "Aptos", fontSize: 11, bold: true, color: palette.red, margin: 0 });
-      firstSlide.addText(cleanSlideText(section.examples[0] ?? ""), { x: 0.75, y: exampleY + 0.28, w: 11.7, h: 0.38, fontFace: "Aptos", fontSize: 11, color: palette.ink, fit: "shrink", margin: 0 });
-    }
     extraSlides.forEach((chunk, chunkIndex) => {
       const detailsSlide = newSlide();
       addHeading(detailsSlide, `${section.heading} — more details`);
@@ -387,6 +389,11 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
       });
       void chunkIndex;
     });
+    for (let exampleOffset = 0; exampleOffset < section.examples.length; exampleOffset += 6) {
+      const exampleSlide = newSlide();
+      addHeading(exampleSlide, `${section.heading} — examples`);
+      addBullets(exampleSlide, section.examples.slice(exampleOffset, exampleOffset + 6), 1.4, 5.4);
+    }
   });
 
   if (guide.glossary.length) {
@@ -399,7 +406,7 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
           text: `${cleanSlideText(term)}: ${cleanSlideText(definition)}`,
           options: { bullet: { indent: 12 }, hanging: 3, breakLine: index < entries.length - 1, paraSpaceAfterPt: 10 },
         })),
-        { x: 0.85, y: 1.4, w: 11.45, h: 5.4, fontFace: "Aptos", fontSize: 15, color: palette.ink, valign: "top", breakLine: false, fit: "shrink", margin: 0.04, paraSpaceAfter: 10, bullet: { indent: 13 }, hanging: 3 },
+        { x: 0.85, y: 1.4, w: 11.45, h: 5.4, fontFace: "Aptos", fontSize: 15, color: palette.ink, valign: "top", breakLine: false, fit: "shrink", margin: 0.04, paraSpaceAfter: 10, bullet: { indent: 13 } },
       );
     }
   }

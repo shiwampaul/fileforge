@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import { FileUp, Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { BookOpen, FileUp, Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToolIcon } from "@/components/converter/tool-icon";
+import { ContentCreator } from "@/components/converter/content-creator";
 import { ToolWorkspace } from "@/components/converter/tool-workspace";
 import { CATEGORY_LABELS, TOOLS, toolsForFile, type Tool, type ToolCategory } from "@/lib/convert/tools";
 
@@ -13,12 +14,12 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-           "Convert documents and images, organize PDFs and encrypt videos in a password-protected browser player. FileForge processes files on your device.",
+          "Convert documents on your device or turn source material into clear, diagram-rich PDF guides and PowerPoint presentations.",
       },
-      { property: "og:title", content: "FileForge — Convert files and lock them with a password" },
+      { property: "og:title", content: "FileForge — Convert files or create a guide from your content" },
       {
         property: "og:description",
-        content: "All-in-one file conversion and PDF toolkit with optional password protection on every result.",
+        content: "Convert files, organize PDFs, or create a detailed, easy-to-read guide and presentation with diagrams.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -37,6 +38,7 @@ const CATEGORY_ORDER: ToolCategory[] = [
 
 function Home() {
   const [activeTool, setActiveTool] = useState<Tool | null>(null);
+  const [contentCreatorOpen, setContentCreatorOpen] = useState(false);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [suggested, setSuggested] = useState<Tool[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -62,7 +64,7 @@ function Home() {
   return (
     <div className="min-h-screen soft-surface">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur">
-        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-5 sm:py-4 md:flex md:justify-between">
+        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-4 py-3 sm:gap-3 sm:px-5 sm:py-4 md:flex md:justify-between">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="hero-surface flex size-9 shrink-0 items-center justify-center rounded-lg text-primary-foreground">
               <Zap className="size-4" strokeWidth={2.5} />
@@ -83,6 +85,10 @@ function Home() {
               Secure
             </a>
           </nav>
+          <Button variant="outline" className="shrink-0 px-3 sm:px-4" onClick={() => setContentCreatorOpen(true)}>
+            <BookOpen />
+            <span>Create</span>
+          </Button>
           <Button className="shrink-0 px-3 sm:px-4" onClick={() => inputRef.current?.click()}>
             <span className="sm:hidden">Convert</span>
             <span className="hidden sm:inline">Start a conversion</span>
@@ -104,8 +110,8 @@ function Home() {
             </span>
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
-            PDF, Word, Excel, PowerPoint, text, CSV, HTML, Markdown and images — plus merge, split, rotate,
-            compress and watermark. Files never leave your device.
+            Convert files and organize PDFs on your device, or turn your source material into a clear, complete guide
+            and presentation with diagrams.
           </p>
 
           <div
@@ -167,14 +173,33 @@ function Home() {
 
           <div className="mx-auto mt-8 flex max-w-2xl flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="size-3.5 text-success" /> Processed on your device
+              <ShieldCheck className="size-3.5 text-success" /> File conversions on your device
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Lock className="size-3.5 text-success" /> AES-256 PDF passwords
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Zap className="size-3.5 text-success" /> No account, no upload
+              <Zap className="size-3.5 text-success" /> No account needed
             </span>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 py-5 sm:px-5 sm:py-7">
+          <div className="flex flex-col gap-4 border-y border-border py-6 sm:flex-row sm:items-center sm:justify-between sm:py-8">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                <BookOpen className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-xl font-bold sm:text-2xl">Turn your content into a complete guide</h2>
+                <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                  Paste your material or add documents. Get clear, section-by-section explanations, key points, glossary and diagrams — then download as PDF or PowerPoint.
+                </p>
+              </div>
+            </div>
+            <Button className="w-full shrink-0 sm:w-auto" onClick={() => setContentCreatorOpen(true)}>
+              <Sparkles /> Create a guide
+            </Button>
           </div>
         </section>
 
@@ -208,8 +233,7 @@ function Home() {
           <div className="hero-surface rounded-lg px-5 py-9 text-center text-primary-foreground sm:px-8 sm:py-12">
             <h2 className="text-2xl font-bold sm:text-3xl">Password protection on every result</h2>
             <p className="mx-auto mt-3 max-w-xl text-sm text-primary-foreground/85">
-               After each conversion you decide: download as-is, or set a password. Protected results download
-               directly as AES-256 encrypted PDFs that open easily on phones.
+              After each conversion you can download as-is or set a password. Protected results download directly as AES-256 encrypted PDFs.
             </p>
             <Button
               size="lg"
@@ -224,9 +248,10 @@ function Home() {
       </main>
 
       <footer className="border-t border-border py-8 text-center text-xs text-muted-foreground">
-        FileForge — conversions run locally in your browser. Nothing is stored or uploaded.
+        FileForge — file conversions run on your device. For AI-created guides, extracted text is sent securely for analysis and is not saved here.
       </footer>
 
+      <ContentCreator open={contentCreatorOpen} onClose={() => setContentCreatorOpen(false)} />
       <ToolWorkspace tool={activeTool} initialFiles={pendingFiles} onClose={() => setActiveTool(null)} />
     </div>
   );
