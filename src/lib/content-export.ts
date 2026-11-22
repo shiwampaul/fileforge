@@ -14,7 +14,10 @@ const PAGE = { width: 595.28, height: 841.89, margin: 48 };
 const { width: PAGE_WIDTH, height: PAGE_HEIGHT, margin: MARGIN } = PAGE;
 
 function clean(text: string) {
-  return text.replace(/[•●▪]/g, "- ").replace(/[→➜]/g, "->").replace(/[^\x09\x0a\x0d\x20-\xff]/g, "");
+  return text
+    .replace(/[•●▪]/g, "- ")
+    .replace(/[→➜]/g, "->")
+    .replace(/[^\x09\x0a\x0d\x20-\xff]/g, "");
 }
 
 function wrapText(text: string, font: PDFFont, fontSize: number, maxWidth: number) {
@@ -55,16 +58,27 @@ function drawWrapped(
 function drawArrow(page: PDFPage, x1: number, y1: number, x2: number, y2: number) {
   const angle = Math.atan2(y2 - y1, x2 - x1);
   const size = 6;
-  page.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: 1.2, color: PDF_COLORS.teal });
   page.drawLine({
-    start: { x: x2, y: y2 },
-    end: { x: x2 - size * Math.cos(angle - Math.PI / 6), y: y2 - size * Math.sin(angle - Math.PI / 6) },
+    start: { x: x1, y: y1 },
+    end: { x: x2, y: y2 },
     thickness: 1.2,
     color: PDF_COLORS.teal,
   });
   page.drawLine({
     start: { x: x2, y: y2 },
-    end: { x: x2 - size * Math.cos(angle + Math.PI / 6), y: y2 - size * Math.sin(angle + Math.PI / 6) },
+    end: {
+      x: x2 - size * Math.cos(angle - Math.PI / 6),
+      y: y2 - size * Math.sin(angle - Math.PI / 6),
+    },
+    thickness: 1.2,
+    color: PDF_COLORS.teal,
+  });
+  page.drawLine({
+    start: { x: x2, y: y2 },
+    end: {
+      x: x2 - size * Math.cos(angle + Math.PI / 6),
+      y: y2 - size * Math.sin(angle + Math.PI / 6),
+    },
     thickness: 1.2,
     color: PDF_COLORS.teal,
   });
@@ -96,13 +110,24 @@ function drawDiagram(
     color: PDF_COLORS.teal,
   });
   for (const connection of diagram.connections) {
-    if (connection.from >= maxNodes || connection.to >= maxNodes || connection.from === connection.to) continue;
+    if (
+      connection.from >= maxNodes ||
+      connection.to >= maxNodes ||
+      connection.from === connection.to
+    )
+      continue;
     const fromCol = connection.from % cols;
     const fromRow = Math.floor(connection.from / cols);
     const toCol = connection.to % cols;
     const toRow = Math.floor(connection.to / cols);
-    const fromCenter = { x: MARGIN + fromCol * (nodeW + gapX) + nodeW / 2, y: startY - fromRow * (nodeH + gapY) - nodeH / 2 };
-    const toCenter = { x: MARGIN + toCol * (nodeW + gapX) + nodeW / 2, y: startY - toRow * (nodeH + gapY) - nodeH / 2 };
+    const fromCenter = {
+      x: MARGIN + fromCol * (nodeW + gapX) + nodeW / 2,
+      y: startY - fromRow * (nodeH + gapY) - nodeH / 2,
+    };
+    const toCenter = {
+      x: MARGIN + toCol * (nodeW + gapX) + nodeW / 2,
+      y: startY - toRow * (nodeH + gapY) - nodeH / 2,
+    };
     const angle = Math.atan2(toCenter.y - fromCenter.y, toCenter.x - fromCenter.x);
     const offset = Math.max(0, nodeW / 2 - 3);
     drawArrow(
@@ -165,9 +190,27 @@ export async function createGuidePdf(guide: ContentGuide): Promise<Blob> {
     page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
     pageNumber += 1;
     y = PAGE_HEIGHT - MARGIN;
-    page.drawRectangle({ x: 0, y: PAGE_HEIGHT - 7, width: PAGE_WIDTH, height: 7, color: PDF_COLORS.red });
-    page.drawText(clean(guide.title).slice(0, 86), { x: MARGIN, y: 28, size: 8, font: regular, color: PDF_COLORS.muted });
-    page.drawText(String(pageNumber + 1), { x: PAGE_WIDTH - MARGIN - 18, y: 28, size: 8, font: regular, color: PDF_COLORS.muted });
+    page.drawRectangle({
+      x: 0,
+      y: PAGE_HEIGHT - 7,
+      width: PAGE_WIDTH,
+      height: 7,
+      color: PDF_COLORS.red,
+    });
+    page.drawText(clean(guide.title).slice(0, 86), {
+      x: MARGIN,
+      y: 28,
+      size: 8,
+      font: regular,
+      color: PDF_COLORS.muted,
+    });
+    page.drawText(String(pageNumber + 1), {
+      x: PAGE_WIDTH - MARGIN - 18,
+      y: 28,
+      size: 8,
+      font: regular,
+      color: PDF_COLORS.muted,
+    });
   };
 
   const keepSpace = (height: number) => {
@@ -176,11 +219,20 @@ export async function createGuidePdf(guide: ContentGuide): Promise<Blob> {
 
   const heading = (text: string, size = 17) => {
     keepSpace(size * 1.8);
-    page.drawText(clean(text).slice(0, 140), { x: MARGIN, y, size, font: bold, color: PDF_COLORS.teal });
+    page.drawText(clean(text).slice(0, 140), {
+      x: MARGIN,
+      y,
+      size,
+      font: bold,
+      color: PDF_COLORS.teal,
+    });
     y -= size * 1.65;
   };
 
-  const paragraph = (text: string, options?: { size?: number; font?: PDFFont; indent?: number }) => {
+  const paragraph = (
+    text: string,
+    options?: { size?: number; font?: PDFFont; indent?: number },
+  ) => {
     const size = options?.size ?? 10.5;
     const font = options?.font ?? regular;
     const indent = options?.indent ?? 0;
@@ -198,11 +250,37 @@ export async function createGuidePdf(guide: ContentGuide): Promise<Blob> {
     paragraph(`${prefix} ${text}`, { indent: 4 });
   };
 
-  page.drawRectangle({ x: 0, y: PAGE_HEIGHT - 13, width: PAGE_WIDTH, height: 13, color: PDF_COLORS.red });
+  page.drawRectangle({
+    x: 0,
+    y: PAGE_HEIGHT - 13,
+    width: PAGE_WIDTH,
+    height: 13,
+    color: PDF_COLORS.red,
+  });
   y -= 50;
-  y = drawWrapped(page, clean(guide.title), MARGIN, y, PAGE_WIDTH - 2 * MARGIN, 28, bold, PDF_COLORS.ink, 34);
+  y = drawWrapped(
+    page,
+    clean(guide.title),
+    MARGIN,
+    y,
+    PAGE_WIDTH - 2 * MARGIN,
+    28,
+    bold,
+    PDF_COLORS.ink,
+    34,
+  );
   y -= 8;
-  y = drawWrapped(page, clean(guide.subtitle), MARGIN, y, PAGE_WIDTH - 2 * MARGIN, 13, regular, PDF_COLORS.muted, 19);
+  y = drawWrapped(
+    page,
+    clean(guide.subtitle),
+    MARGIN,
+    y,
+    PAGE_WIDTH - 2 * MARGIN,
+    13,
+    regular,
+    PDF_COLORS.muted,
+    19,
+  );
   y -= 30;
   heading("At a glance", 17);
   paragraph(guide.overview);
@@ -237,7 +315,13 @@ export async function createGuidePdf(guide: ContentGuide): Promise<Blob> {
     heading("Glossary", 19);
     guide.glossary.forEach(({ term, definition }) => {
       keepSpace(44);
-      page.drawText(clean(term).slice(0, 100), { x: MARGIN, y, size: 11, font: bold, color: PDF_COLORS.teal });
+      page.drawText(clean(term).slice(0, 100), {
+        x: MARGIN,
+        y,
+        size: 11,
+        font: bold,
+        color: PDF_COLORS.teal,
+      });
       y -= 16;
       paragraph(definition);
     });
@@ -263,40 +347,115 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
   pptx.subject = guide.subtitle;
   pptx.theme = { headFontFace: "Aptos Display", bodyFontFace: "Aptos" };
 
-  const palette = { ink: "262A36", muted: "606B75", red: "B82934", teal: "147474", pale: "EFF5F3", line: "CCD8D5", white: "FFFFFF" };
+  const palette = {
+    ink: "262A36",
+    muted: "606B75",
+    red: "B82934",
+    teal: "147474",
+    pale: "EFF5F3",
+    line: "CCD8D5",
+    white: "FFFFFF",
+  };
   const addFooter = (slide: ReturnType<typeof pptx.addSlide>, index: number) => {
-    slide.addShape(pptx.ShapeType.line, { x: 0.55, y: 7.07, w: 12.2, h: 0, line: { color: palette.line, width: 0.8 } });
-    slide.addText(cleanSlideText(guide.title).slice(0, 92), {
-      x: 0.58, y: 7.14, w: 10.5, h: 0.2, fontFace: "Aptos", fontSize: 9, color: palette.muted, margin: 0,
+    slide.addShape(pptx.ShapeType.line, {
+      x: 0.55,
+      y: 7.07,
+      w: 12.2,
+      h: 0,
+      line: { color: palette.line, width: 0.8 },
     });
-    slide.addText(String(index), { x: 12, y: 7.12, w: 0.55, h: 0.2, fontFace: "Aptos", fontSize: 9, color: palette.muted, align: "right", margin: 0 });
+    slide.addText(cleanSlideText(guide.title).slice(0, 92), {
+      x: 0.58,
+      y: 7.14,
+      w: 10.5,
+      h: 0.2,
+      fontFace: "Aptos",
+      fontSize: 9,
+      color: palette.muted,
+      margin: 0,
+    });
+    slide.addText(String(index), {
+      x: 12,
+      y: 7.12,
+      w: 0.55,
+      h: 0.2,
+      fontFace: "Aptos",
+      fontSize: 9,
+      color: palette.muted,
+      align: "right",
+      margin: 0,
+    });
   };
   let slideNumber = 0;
   const newSlide = () => {
     const slide = pptx.addSlide();
     slideNumber += 1;
     slide.background = { color: palette.white };
-    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.18, h: 7.5, line: { color: palette.red, transparency: 100 }, fill: { color: palette.red } });
+    slide.addShape(pptx.ShapeType.rect, {
+      x: 0,
+      y: 0,
+      w: 0.18,
+      h: 7.5,
+      line: { color: palette.red, transparency: 100 },
+      fill: { color: palette.red },
+    });
     addFooter(slide, slideNumber);
     return slide;
   };
   const addHeading = (slide: ReturnType<typeof pptx.addSlide>, text: string, y = 0.42) => {
     slide.addText(cleanSlideText(text), {
-      x: 0.65, y, w: 11.95, h: 0.67, fontFace: "Aptos Display", fontSize: 28, bold: true,
-      color: palette.ink, breakLine: false, fit: "shrink", margin: 0,
+      x: 0.65,
+      y,
+      w: 11.95,
+      h: 0.67,
+      fontFace: "Aptos Display",
+      fontSize: 28,
+      bold: true,
+      color: palette.ink,
+      breakLine: false,
+      fit: "shrink",
+      margin: 0,
     });
   };
-  const addBullets = (slide: ReturnType<typeof pptx.addSlide>, items: string[], y: number, height: number) => {
+  const addBullets = (
+    slide: ReturnType<typeof pptx.addSlide>,
+    items: string[],
+    y: number,
+    height: number,
+  ) => {
     if (!items.length) return;
     slide.addText(
       items.map((text, index) => ({
         text: cleanSlideText(text),
-        options: { bullet: { indent: 14 }, hanging: 3, breakLine: index < items.length - 1, paraSpaceAfterPt: 9 },
+        options: {
+          bullet: { indent: 14 },
+          hanging: 3,
+          breakLine: index < items.length - 1,
+          paraSpaceAfterPt: 9,
+        },
       })),
-      { x: 0.78, y, w: 11.5, h: height, fontFace: "Aptos", fontSize: 18, color: palette.ink, valign: "top", breakLine: false, fit: "shrink", margin: 0.03, paraSpaceAfter: 9, bullet: { indent: 15 } },
+      {
+        x: 0.78,
+        y,
+        w: 11.5,
+        h: height,
+        fontFace: "Aptos",
+        fontSize: 18,
+        color: palette.ink,
+        valign: "top",
+        breakLine: false,
+        fit: "shrink",
+        margin: 0.03,
+        paraSpaceAfter: 9,
+        bullet: { indent: 15 },
+      },
     );
   };
-  const addDiagram = (slide: ReturnType<typeof pptx.addSlide>, diagram: NonNullable<ContentGuide["sections"][number]["diagram"]>, y: number) => {
+  const addDiagram = (
+    slide: ReturnType<typeof pptx.addSlide>,
+    diagram: NonNullable<ContentGuide["sections"][number]["diagram"]>,
+    y: number,
+  ) => {
     const nodes = diagram.nodes.slice(0, 12);
     if (!nodes.length) return;
     const columns = Math.min(nodes.length, 4);
@@ -305,9 +464,24 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
     const gap = 0.32;
     const boxW = (11.8 - (columns - 1) * gap) / columns;
     const boxH = Math.min(0.65, 1.35 / rows);
-    slide.addText(cleanSlideText(diagram.title), { x: startX, y, w: 11.8, h: 0.28, fontFace: "Aptos", fontSize: 12, bold: true, color: palette.teal, margin: 0 });
+    slide.addText(cleanSlideText(diagram.title), {
+      x: startX,
+      y,
+      w: 11.8,
+      h: 0.28,
+      fontFace: "Aptos",
+      fontSize: 12,
+      bold: true,
+      color: palette.teal,
+      margin: 0,
+    });
     for (const connection of diagram.connections) {
-      if (connection.from >= nodes.length || connection.to >= nodes.length || connection.from === connection.to) continue;
+      if (
+        connection.from >= nodes.length ||
+        connection.to >= nodes.length ||
+        connection.from === connection.to
+      )
+        continue;
       const fromX = connection.from % columns;
       const fromY = Math.floor(connection.from / columns);
       const toX = connection.to % columns;
@@ -322,7 +496,12 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
         w: Math.max(Math.abs(toCenterX - fromCenterX), 0.01),
         h: Math.abs(toCenterY - fromCenterY),
         flipV: (toCenterX - fromCenterX) * (toCenterY - fromCenterY) < 0,
-        line: { color: palette.teal, width: 1.5, endArrowType: fromX < toX ? "triangle" : "none", beginArrowType: fromX > toX ? "triangle" : "none" },
+        line: {
+          color: palette.teal,
+          width: 1.5,
+          endArrowType: fromX < toX ? "triangle" : "none",
+          beginArrowType: fromX > toX ? "triangle" : "none",
+        },
       });
       if (connection.label) {
         slide.addText(cleanSlideText(connection.label).slice(0, 26), {
@@ -343,24 +522,81 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
       const col = index % columns;
       const row = Math.floor(index / columns);
       slide.addShape(pptx.ShapeType.roundRect, {
-        x: startX + col * (boxW + gap), y: y + 0.47 + row * (boxH + 0.28), w: boxW, h: boxH,
-        rectRadius: 0.08, line: { color: palette.line, width: 1 }, fill: { color: palette.pale },
+        x: startX + col * (boxW + gap),
+        y: y + 0.47 + row * (boxH + 0.28),
+        w: boxW,
+        h: boxH,
+        rectRadius: 0.08,
+        line: { color: palette.line, width: 1 },
+        fill: { color: palette.pale },
       });
       slide.addText(cleanSlideText(label), {
-        x: startX + col * (boxW + gap) + 0.06, y: y + 0.49 + row * (boxH + 0.28), w: boxW - 0.12, h: boxH - 0.04,
-        fontFace: "Aptos", fontSize: 11, bold: true, color: palette.ink, align: "center", valign: "middle", margin: 0.03, fit: "shrink",
+        x: startX + col * (boxW + gap) + 0.06,
+        y: y + 0.49 + row * (boxH + 0.28),
+        w: boxW - 0.12,
+        h: boxH - 0.04,
+        fontFace: "Aptos",
+        fontSize: 11,
+        bold: true,
+        color: palette.ink,
+        align: "center",
+        valign: "middle",
+        margin: 0.03,
+        fit: "shrink",
       });
     });
   };
 
   let slide = newSlide();
-  slide.addShape(pptx.ShapeType.rect, { x: 0.18, y: 0, w: 13.15, h: 7.05, line: { color: palette.pale, transparency: 100 }, fill: { color: palette.pale } });
-  slide.addText(cleanSlideText(guide.title), { x: 0.85, y: 1.35, w: 11.6, h: 1.8, fontFace: "Aptos Display", fontSize: 38, bold: true, color: palette.ink, fit: "shrink", valign: "middle", margin: 0 });
-  slide.addText(cleanSlideText(guide.subtitle), { x: 0.88, y: 3.25, w: 10.8, h: 0.95, fontFace: "Aptos", fontSize: 20, color: palette.muted, valign: "top", fit: "shrink", margin: 0 });
+  slide.addShape(pptx.ShapeType.rect, {
+    x: 0.18,
+    y: 0,
+    w: 13.15,
+    h: 7.05,
+    line: { color: palette.pale, transparency: 100 },
+    fill: { color: palette.pale },
+  });
+  slide.addText(cleanSlideText(guide.title), {
+    x: 0.85,
+    y: 1.35,
+    w: 11.6,
+    h: 1.8,
+    fontFace: "Aptos Display",
+    fontSize: 38,
+    bold: true,
+    color: palette.ink,
+    fit: "shrink",
+    valign: "middle",
+    margin: 0,
+  });
+  slide.addText(cleanSlideText(guide.subtitle), {
+    x: 0.88,
+    y: 3.25,
+    w: 10.8,
+    h: 0.95,
+    fontFace: "Aptos",
+    fontSize: 20,
+    color: palette.muted,
+    valign: "top",
+    fit: "shrink",
+    margin: 0,
+  });
 
   slide = newSlide();
   addHeading(slide, "At a glance");
-  slide.addText(cleanSlideText(guide.overview), { x: 0.75, y: 1.3, w: 11.7, h: 3, fontFace: "Aptos", fontSize: 22, color: palette.ink, valign: "top", fit: "shrink", margin: 0.04, breakLine: false });
+  slide.addText(cleanSlideText(guide.overview), {
+    x: 0.75,
+    y: 1.3,
+    w: 11.7,
+    h: 3,
+    fontFace: "Aptos",
+    fontSize: 22,
+    color: palette.ink,
+    valign: "top",
+    fit: "shrink",
+    margin: 0.04,
+    breakLine: false,
+  });
   addHeading(slide, "Key takeaways", 4.45);
   addBullets(slide, guide.keyTakeaways.slice(0, 5), 5.15, 1.72);
   for (let offset = 5; offset < guide.keyTakeaways.length; offset += 9) {
@@ -370,22 +606,51 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
   }
 
   guide.sections.forEach((section, index) => {
-    const details = [...section.details, ...section.keyPoints.map((point) => `Key point: ${point}`)];
+    const details = [
+      ...section.details,
+      ...section.keyPoints.map((point) => `Key point: ${point}`),
+    ];
     const chunks: string[][] = [];
     const perSlide = section.diagram ? 5 : 8;
     for (let i = 0; i < details.length; i += perSlide) chunks.push(details.slice(i, i + perSlide));
     const extraSlides = chunks.length > 1 ? chunks.slice(1) : [];
     const firstSlide = newSlide();
     addHeading(firstSlide, `${index + 1}. ${section.heading}`);
-    firstSlide.addText(cleanSlideText(section.explanation), { x: 0.75, y: 1.25, w: 11.8, h: 1.05, fontFace: "Aptos", fontSize: 16, color: palette.muted, valign: "top", fit: "shrink", margin: 0 });
-    addBullets(firstSlide, chunks[0] ?? section.keyPoints.slice(0, 7), 2.42, section.diagram ? 2.05 : 3.7);
+    firstSlide.addText(cleanSlideText(section.explanation), {
+      x: 0.75,
+      y: 1.25,
+      w: 11.8,
+      h: 1.05,
+      fontFace: "Aptos",
+      fontSize: 16,
+      color: palette.muted,
+      valign: "top",
+      fit: "shrink",
+      margin: 0,
+    });
+    addBullets(
+      firstSlide,
+      chunks[0] ?? section.keyPoints.slice(0, 7),
+      2.42,
+      section.diagram ? 2.05 : 3.7,
+    );
     if (section.diagram) addDiagram(firstSlide, section.diagram, 4.55);
     extraSlides.forEach((chunk, chunkIndex) => {
       const detailsSlide = newSlide();
       addHeading(detailsSlide, `${section.heading} — more details`);
       addBullets(detailsSlide, chunk, 1.4, 5.4);
       section.examples.slice(1).forEach((example, exampleIndex) => {
-        detailsSlide.addText(`Example ${exampleIndex + 2}: ${cleanSlideText(example)}`, { x: 0.85, y: Math.min(5.85 + exampleIndex * 0.42, 6.55), w: 11.6, h: 0.38, fontFace: "Aptos", fontSize: 11, color: palette.muted, fit: "shrink", margin: 0 });
+        detailsSlide.addText(`Example ${exampleIndex + 2}: ${cleanSlideText(example)}`, {
+          x: 0.85,
+          y: Math.min(5.85 + exampleIndex * 0.42, 6.55),
+          w: 11.6,
+          h: 0.38,
+          fontFace: "Aptos",
+          fontSize: 11,
+          color: palette.muted,
+          fit: "shrink",
+          margin: 0,
+        });
       });
       void chunkIndex;
     });
@@ -404,17 +669,48 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
       glossarySlide.addText(
         entries.map(({ term, definition }, index) => ({
           text: `${cleanSlideText(term)}: ${cleanSlideText(definition)}`,
-          options: { bullet: { indent: 12 }, hanging: 3, breakLine: index < entries.length - 1, paraSpaceAfterPt: 10 },
+          options: {
+            bullet: { indent: 12 },
+            hanging: 3,
+            breakLine: index < entries.length - 1,
+            paraSpaceAfterPt: 10,
+          },
         })),
-        { x: 0.85, y: 1.4, w: 11.45, h: 5.4, fontFace: "Aptos", fontSize: 15, color: palette.ink, valign: "top", breakLine: false, fit: "shrink", margin: 0.04, paraSpaceAfter: 10, bullet: { indent: 13 } },
+        {
+          x: 0.85,
+          y: 1.4,
+          w: 11.45,
+          h: 5.4,
+          fontFace: "Aptos",
+          fontSize: 15,
+          color: palette.ink,
+          valign: "top",
+          breakLine: false,
+          fit: "shrink",
+          margin: 0.04,
+          paraSpaceAfter: 10,
+          bullet: { indent: 13 },
+        },
       );
     }
   }
   const conclusion = newSlide();
   addHeading(conclusion, "In conclusion");
-  conclusion.addText(cleanSlideText(guide.conclusion), { x: 0.8, y: 1.55, w: 11.65, h: 4.1, fontFace: "Aptos", fontSize: 22, color: palette.ink, valign: "top", fit: "shrink", margin: 0.04 });
+  conclusion.addText(cleanSlideText(guide.conclusion), {
+    x: 0.8,
+    y: 1.55,
+    w: 11.65,
+    h: 4.1,
+    fontFace: "Aptos",
+    fontSize: 22,
+    color: palette.ink,
+    valign: "top",
+    fit: "shrink",
+    margin: 0.04,
+  });
 
   const output = await pptx.write({ outputType: "blob", compression: true });
-  if (!(output instanceof Blob)) throw new Error("The PowerPoint could not be created in this browser.");
+  if (!(output instanceof Blob))
+    throw new Error("The PowerPoint could not be created in this browser.");
   return output;
 }

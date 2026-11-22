@@ -32,7 +32,9 @@ export async function extractContentFromFile(file: File): Promise<string> {
     const pages = await extractPdfText(file);
     const content = pages.map((page) => `Page ${page.page}\n${page.lines.join("\n")}`).join("\n\n");
     if (!content.trim()) {
-      throw new Error(`${file.name} has no selectable text. Scanned image-only PDFs cannot be read yet.`);
+      throw new Error(
+        `${file.name} has no selectable text. Scanned image-only PDFs cannot be read yet.`,
+      );
     }
     return content;
   }

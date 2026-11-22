@@ -5,21 +5,31 @@ import { Button } from "@/components/ui/button";
 import { ToolIcon } from "@/components/converter/tool-icon";
 import { ContentCreator } from "@/components/converter/content-creator";
 import { ToolWorkspace } from "@/components/converter/tool-workspace";
-import { CATEGORY_LABELS, TOOLS, toolsForFile, type Tool, type ToolCategory } from "@/lib/convert/tools";
+import {
+  CATEGORY_LABELS,
+  TOOLS,
+  toolsForFile,
+  type Tool,
+  type ToolCategory,
+} from "@/lib/convert/tools";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "FileForge — Convert files and lock them with a password" },
+      { title: "FileForge — Convert files or create a content guide" },
       {
         name: "description",
         content:
           "Convert documents on your device or turn source material into clear, diagram-rich PDF guides and PowerPoint presentations.",
       },
-      { property: "og:title", content: "FileForge — Convert files or create a guide from your content" },
+      {
+        property: "og:title",
+        content: "FileForge — Convert files or create a guide from your content",
+      },
       {
         property: "og:description",
-        content: "Convert files, organize PDFs, or create a detailed, easy-to-read guide and presentation with diagrams.",
+        content:
+          "Convert files, organize PDFs, or create a detailed, easy-to-read guide and presentation with diagrams.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -45,7 +55,11 @@ function Home() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const grouped = useMemo(
-    () => CATEGORY_ORDER.map((category) => ({ category, tools: TOOLS.filter((t) => t.category === category) })),
+    () =>
+      CATEGORY_ORDER.map((category) => ({
+        category,
+        tools: TOOLS.filter((t) => t.category === category),
+      })),
     [],
   );
 
@@ -85,7 +99,11 @@ function Home() {
               Secure
             </a>
           </nav>
-          <Button variant="outline" className="shrink-0 px-3 sm:px-4" onClick={() => setContentCreatorOpen(true)}>
+          <Button
+            variant="outline"
+            className="shrink-0 px-3 sm:px-4"
+            onClick={() => setContentCreatorOpen(true)}
+          >
             <BookOpen />
             <span>Create</span>
           </Button>
@@ -110,8 +128,8 @@ function Home() {
             </span>
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
-            Convert files and organize PDFs on your device, or turn your source material into a clear, complete guide
-            and presentation with diagrams.
+            Convert files and organize PDFs on your device, or turn your source material into a
+            clear, complete guide and presentation with diagrams.
           </p>
 
           <div
@@ -151,7 +169,9 @@ function Home() {
                   {pendingFiles.length > 1 && ` +${pendingFiles.length - 1} more`}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {suggested.length ? "Which format do you want?" : "No conversion available for this file type."}
+                  {suggested.length
+                    ? "Which format do you want?"
+                    : "No conversion available for this file type."}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {suggested.map((tool) => (
@@ -191,20 +211,30 @@ function Home() {
                 <BookOpen className="size-5" />
               </span>
               <div className="min-w-0">
-                <h2 className="text-xl font-bold sm:text-2xl">Turn your content into a complete guide</h2>
+                <h2 className="text-xl font-bold sm:text-2xl">
+                  Turn your content into a complete guide
+                </h2>
                 <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                  Paste your material or add documents. Get clear, section-by-section explanations, key points, glossary and diagrams — then download as PDF or PowerPoint.
+                  Paste your material or add documents. Get clear, section-by-section explanations,
+                  key points, glossary and diagrams — then download as PDF or PowerPoint.
                 </p>
               </div>
             </div>
-            <Button className="w-full shrink-0 sm:w-auto" onClick={() => setContentCreatorOpen(true)}>
+            <Button
+              className="w-full shrink-0 sm:w-auto"
+              onClick={() => setContentCreatorOpen(true)}
+            >
               <Sparkles /> Create a guide
             </Button>
           </div>
         </section>
 
         {grouped.map(({ category, tools }) => (
-          <section key={category} id={category} className="mx-auto max-w-6xl scroll-mt-24 px-4 py-8 sm:px-5 sm:py-10">
+          <section
+            key={category}
+            id={category}
+            className="mx-auto max-w-6xl scroll-mt-24 px-4 py-8 sm:px-5 sm:py-10"
+          >
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
               <h2 className="text-2xl font-bold sm:text-3xl">{CATEGORY_LABELS[category]}</h2>
               <span className="text-sm text-muted-foreground">{tools.length} tools</span>
@@ -233,7 +263,8 @@ function Home() {
           <div className="hero-surface rounded-lg px-5 py-9 text-center text-primary-foreground sm:px-8 sm:py-12">
             <h2 className="text-2xl font-bold sm:text-3xl">Password protection on every result</h2>
             <p className="mx-auto mt-3 max-w-xl text-sm text-primary-foreground/85">
-              After each conversion you can download as-is or set a password. Protected results download directly as AES-256 encrypted PDFs.
+              After each conversion you can download as-is or set a password. Protected results
+              download directly as AES-256 encrypted PDFs.
             </p>
             <Button
               size="lg"
@@ -248,11 +279,16 @@ function Home() {
       </main>
 
       <footer className="border-t border-border py-8 text-center text-xs text-muted-foreground">
-        FileForge — file conversions run on your device. For AI-created guides, extracted text is sent securely for analysis and is not saved here.
+        FileForge — file conversions run on your device. For AI-created guides, extracted text is
+        sent securely for analysis and is not saved here.
       </footer>
 
       <ContentCreator open={contentCreatorOpen} onClose={() => setContentCreatorOpen(false)} />
-      <ToolWorkspace tool={activeTool} initialFiles={pendingFiles} onClose={() => setActiveTool(null)} />
+      <ToolWorkspace
+        tool={activeTool}
+        initialFiles={pendingFiles}
+        onClose={() => setActiveTool(null)}
+      />
     </div>
   );
 }
