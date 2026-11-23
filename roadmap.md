@@ -9,4 +9,4 @@
 - [x] Download password-protected results directly as encrypted PDFs instead of ZIP files
 - [x] Make the homepage and conversion dialog fit and remain usable on mobile screens
 - [x] Encrypt uploaded videos and download a password-unlocked browser player; verified wrong passwords, actual playback and re-locking
-- [ ] Build full-content analysis into plain-language section guides and diagram-rich downloadable PDFs and PowerPoints
+- [x] Build full-content analysis into plain-language section guides and diagram-rich downloadable PDFs and PowerPoints

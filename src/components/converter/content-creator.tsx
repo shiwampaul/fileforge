@@ -346,7 +346,7 @@ export function ContentCreator({ open, onClose }: { open: boolean; onClose: () =
                     open={index === 0}
                   >
                     <summary className="cursor-pointer font-semibold">
-                      {index + 1}. {section.heading}
+                      {index + 1}. {section.heading.replace(/^(?:\d+(?:\.\d+)*[.):]?\s*)+/, "")}
                     </summary>
                     <div className="mt-3 space-y-3 text-sm leading-6 text-muted-foreground">
                       <p className="whitespace-pre-wrap">{section.explanation}</p>

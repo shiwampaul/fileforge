@@ -14,10 +14,16 @@ const PAGE = { width: 595.28, height: 841.89, margin: 48 };
 const { width: PAGE_WIDTH, height: PAGE_HEIGHT, margin: MARGIN } = PAGE;
 
 function clean(text: string) {
-  return text
-    .replace(/[•●▪]/g, "- ")
-    .replace(/[→➜]/g, "->")
-    .replace(/[^\x09\x0a\x0d\x20-\xff]/g, "");
+  return Array.from(text.replace(/[•●▪]/g, "- ").replace(/[→➜]/g, "->"))
+    .filter((character) => {
+      const code = character.charCodeAt(0);
+      return code === 9 || code === 10 || code === 13 || (code >= 32 && code <= 255);
+    })
+    .join("");
+}
+
+function cleanHeading(text: string) {
+  return clean(text).replace(/^(?:\d+(?:\.\d+)*[.)|:]?\s*)+/, "");
 }
 
 function wrapText(text: string, font: PDFFont, fontSize: number, maxWidth: number) {
@@ -289,7 +295,7 @@ export async function createGuidePdf(guide: ContentGuide): Promise<Blob> {
 
   guide.sections.forEach((section, sectionIndex) => {
     addPage();
-    heading(`Section ${sectionIndex + 1}  |  ${section.heading}`, 19);
+    heading(`Section ${sectionIndex + 1}  |  ${cleanHeading(section.heading)}`, 19);
     paragraph(section.explanation);
     if (section.details.length) {
       heading("Full details", 13);
@@ -335,7 +341,14 @@ export async function createGuidePdf(guide: ContentGuide): Promise<Blob> {
 }
 
 function cleanSlideText(text: string) {
-  return text.replace(/[\u0000-\u001f]/g, " ").trim();
+  return Array.from(text)
+    .map((character) => (character.charCodeAt(0) < 32 ? " " : character))
+    .join("")
+    .trim();
+}
+
+function cleanSlideHeading(text: string) {
+  return cleanSlideText(text).replace(/^(?:\d+(?:\.\d+)*[.)|:]?\s*)+/, "");
 }
 
 export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> {
@@ -611,11 +624,11 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
       ...section.keyPoints.map((point) => `Key point: ${point}`),
     ];
     const chunks: string[][] = [];
-    const perSlide = section.diagram ? 5 : 8;
+    const perSlide = section.diagram ? 6 : 8;
     for (let i = 0; i < details.length; i += perSlide) chunks.push(details.slice(i, i + perSlide));
     const extraSlides = chunks.length > 1 ? chunks.slice(1) : [];
     const firstSlide = newSlide();
-    addHeading(firstSlide, `${index + 1}. ${section.heading}`);
+    addHeading(firstSlide, `${index + 1}. ${cleanSlideHeading(section.heading)}`);
     firstSlide.addText(cleanSlideText(section.explanation), {
       x: 0.75,
       y: 1.25,
@@ -637,27 +650,30 @@ export async function createGuidePowerPoint(guide: ContentGuide): Promise<Blob> 
     if (section.diagram) addDiagram(firstSlide, section.diagram, 4.55);
     extraSlides.forEach((chunk, chunkIndex) => {
       const detailsSlide = newSlide();
-      addHeading(detailsSlide, `${section.heading} — more details`);
-      addBullets(detailsSlide, chunk, 1.4, 5.4);
-      section.examples.slice(1).forEach((example, exampleIndex) => {
-        detailsSlide.addText(`Example ${exampleIndex + 2}: ${cleanSlideText(example)}`, {
+      const isLastDetailSlide = chunkIndex === extraSlides.length - 1;
+      const attachedExamples = isLastDetailSlide ? section.examples.slice(0, 4) : [];
+      addHeading(detailsSlide, `${cleanSlideHeading(section.heading)} — more details`);
+      addBullets(detailsSlide, chunk, 1.4, attachedExamples.length ? 3.45 : 5.4);
+      if (attachedExamples.length) {
+        detailsSlide.addText("Examples", {
           x: 0.85,
-          y: Math.min(5.85 + exampleIndex * 0.42, 6.55),
-          w: 11.6,
-          h: 0.38,
+          y: 5.05,
+          w: 11.5,
+          h: 0.25,
           fontFace: "Aptos",
           fontSize: 11,
-          color: palette.muted,
-          fit: "shrink",
+          bold: true,
+          color: palette.red,
           margin: 0,
         });
-      });
-      void chunkIndex;
+        addBullets(detailsSlide, attachedExamples, 5.35, 1.45);
+      }
     });
-    for (let exampleOffset = 0; exampleOffset < section.examples.length; exampleOffset += 6) {
+    const remainingExamples = section.examples.slice(extraSlides.length ? 4 : 0);
+    for (let exampleOffset = 0; exampleOffset < remainingExamples.length; exampleOffset += 6) {
       const exampleSlide = newSlide();
-      addHeading(exampleSlide, `${section.heading} — examples`);
-      addBullets(exampleSlide, section.examples.slice(exampleOffset, exampleOffset + 6), 1.4, 5.4);
+      addHeading(exampleSlide, `${cleanSlideHeading(section.heading)} — examples`);
+      addBullets(exampleSlide, remainingExamples.slice(exampleOffset, exampleOffset + 6), 1.4, 5.4);
     }
   });
 
