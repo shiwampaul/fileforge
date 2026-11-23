@@ -10,3 +10,4 @@
 - [x] Make the homepage and conversion dialog fit and remain usable on mobile screens
 - [x] Encrypt uploaded videos and download a password-unlocked browser player; verified wrong passwords, actual playback and re-locking
 - [x] Build full-content analysis into plain-language section guides and diagram-rich downloadable PDFs and PowerPoints
+- [ ] Make long-content analysis reliable by splitting large inputs into parts and combining their notes
